@@ -7,7 +7,11 @@ DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://cavt:cavt@localhost:5432/
 EMBEDDINGS = os.getenv("EMBEDDINGS", "fake")          # fake | bge-m3
 EMBED_DIM = 1024
 
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "none")      # none | anthropic | openai
-LLM_MODEL = os.getenv("LLM_MODEL", "")
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "none")      # none | ollama (local, recommended) | anthropic | openai
+LLM_MODEL = os.getenv("LLM_MODEL", "")                # ollama: qwen3.5:4b (or qwen3.5:2b / gemma4:e4b)
+
+# Local LLM (Ollama). From inside Docker Desktop the host is host.docker.internal.
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://host.docker.internal:11434")
+LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120"))
 
 LOW_OCR_CONFIDENCE = float(os.getenv("LOW_OCR_CONFIDENCE", "0.6"))

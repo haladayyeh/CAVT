@@ -8,3 +8,5 @@ pytesseract>=0.3.13
 pillow>=10.4
 anthropic>=0.40
 openai>=1.50
+rapidfuzz>=3.9
+pytest>=8.0

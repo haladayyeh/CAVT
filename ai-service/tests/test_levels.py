@@ -1,0 +1,40 @@
+from app.levels import best_sentences, choose_level, detect_conflict
+
+D01 = {"documentId": "d01", "title": "إجراء المشتريات (إصدار 3)", "status": "approved",
+       "text": "الحالة: معتمد. الصلاحيات المالية: يحق لرئيس القسم الموافقة على مشتريات حتى 3,000 دينار أردني. "
+               "عدد العروض: عرض واحد يكفي حتى 500 دينار."}
+D38 = {"documentId": "d38", "title": "مصفوفة الصلاحيات المالية", "status": "approved",
+       "text": "الموافقة على المشتريات: رئيس القسم حتى 5,000 دينار أردني، المدير المالي من 5,001 إلى 25,000 دينار."}
+D02 = {**D01, "documentId": "d02", "status": "superseded",
+       "text": "الصلاحيات المالية: يحق لرئيس القسم الموافقة على مشتريات حتى 2,000 دينار أردني."}
+D10 = {"documentId": "d10", "title": "محضر اجتماع مع الشريك X", "status": "approved",
+       "text": "القرار الأول: مدة الاتفاقية 12 شهراً تبدأ من 2026-04-01 وتنتهي في 2027-03-31."}
+D11 = {"documentId": "d11", "title": "Partner X follow-up letter", "status": "approved",
+       "text": "We confirm that our cooperation agreement with Partner X runs for 6 months ending 2026-09-30."}
+
+Q = "قديش بقدر رئيس القسم يوافق عالمشتريات لحالو؟"
+
+
+def test_level1_exact_sentence_from_dialect_question():
+    best = best_sentences(Q, [D01], k=1)[0]
+    assert "3,000" in best["sentence"]
+    assert choose_level(Q, [D01], llm_available=False) == (1, "clear_sentence")
+
+
+def test_conflict_between_two_approved_docs():
+    assert detect_conflict(Q, [D01, D38]) is not None
+
+
+def test_superseded_version_is_not_a_conflict():
+    assert detect_conflict(Q, [D01, D02]) is None
+
+
+def test_explain_question_goes_to_llm_only_when_available():
+    q = "شو اتفقنا مع الشريك X؟"
+    assert choose_level(q, [D10, D11], llm_available=True)[0] == 2
+    assert choose_level(q, [D10, D11], llm_available=False)[0] == 1
+
+
+def test_followups_and_documents_need_no_llm():
+    assert choose_level("في كتب لسا ما انرد عليها؟", [], llm_available=True) == (0, "followups")
+    assert choose_level("بدي الكتاب الي بحكي عن تاخير الاجهزه", [D01], llm_available=True) == (0, "documents")

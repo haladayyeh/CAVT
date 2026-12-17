@@ -1,0 +1,56 @@
+# One command runs everything:  docker compose up --build
+# UI: http://localhost:8081   API: http://localhost:8080 (OpenAPI: /openapi/v1.json)
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: cavt
+      POSTGRES_USER: cavt
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cavt}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cavt -d cavt"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend/Cavt.Api
+    environment:
+      ConnectionStrings__Db: Host=db;Database=cavt;Username=cavt;Password=${DB_PASSWORD:-cavt}
+      Jwt__Key: ${JWT_KEY}
+      Internal__Key: ${INTERNAL_KEY}
+      Ai__BaseUrl: http://ai:8000
+      Cors__Origin: http://localhost:8081
+    ports: ["8080:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  ai:
+    build: ./ai-service
+    environment:
+      API_BASE_URL: http://api:8080
+      INTERNAL_KEY: ${INTERNAL_KEY}
+      DATABASE_URL: postgresql://cavt:${DB_PASSWORD:-cavt}@db:5432/cavt
+      EMBEDDINGS: ${EMBEDDINGS:-fake}
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      LLM_MODEL: ${LLM_MODEL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes:
+      - ./data:/app/data:ro
+    # not published: only the API talks to it
+    depends_on:
+      db: { condition: service_healthy }
+
+  ui:
+    build:
+      context: ./frontend
+      args: { VITE_API_URL: "http://localhost:8080" }
+    ports: ["8081:80"]
+    depends_on: [api]
+
+volumes:
+  pgdata:

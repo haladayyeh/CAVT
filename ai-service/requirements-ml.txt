@@ -1,0 +1,3 @@
+# Real embeddings (large download ~2 GB incl. torch). Install when switching EMBEDDINGS=bge-m3.
+-r requirements.txt
+sentence-transformers>=3.0

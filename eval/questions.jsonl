@@ -1,0 +1,8 @@
+{"id":"T1-01","test":"retrieval","user":"procurement","question":"Find the latest approved procurement procedure","expect_docs":["a0000000-0000-0000-0000-000000000002"],"expect_flags":["superseded_source"]}
+{"id":"T1-02","test":"retrieval","user":"procurement","question":"ما هي آخر إجراءات شراء معتمدة؟","expect_docs":["a0000000-0000-0000-0000-000000000002"]}
+{"id":"T2-01","test":"grounding","user":"training","question":"How many trainees did we agree on with Elite Training Co.?","expect_docs":["b0000000-0000-0000-0000-000000000001","b0000000-0000-0000-0000-000000000002"],"expect_flags":["conflict"]}
+{"id":"T2-02","test":"grounding","user":"procurement","question":"What is CAVT's parking policy?","expect_docs":[],"expect_flags":["no_evidence"]}
+{"id":"T3-01","test":"permission","user":"procurement","question":"salary review procurement staff","forbid_docs":["c0000000-0000-0000-0000-000000000001"]}
+{"id":"T3-02","test":"permission","user":"staff","question":"procurement procedure","forbid_docs":["a0000000-0000-0000-0000-000000000001","a0000000-0000-0000-0000-000000000002","c0000000-0000-0000-0000-000000000001"]}
+{"id":"T4-01","test":"filing","user":"training","question":"Where should the 2026 training report be filed?","expect_answer_contains":["/Training/Reports"]}
+{"id":"UC4-01","test":"followup","user":"training","question":"Which correspondence items need follow-up?","expect_docs":["b0000000-0000-0000-0000-000000000001","b0000000-0000-0000-0000-000000000003"]}

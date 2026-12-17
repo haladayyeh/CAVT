@@ -1,0 +1,11 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Ref: MIN/2026/0018
+Date: 2026-07-02
+Party: Horizon Training Co.
+Type: Meeting minutes
+Subject: Minutes of meeting with Horizon Training Co.
+Date: 2026-07-02. Attendees: Head of Programs, Training Manager, two representatives of Horizon.
+Decision 1: run a pilot cohort of 20 trainees starting 2026-10-05. Decision 2: fee of JOD 780 per trainee, payable after cohort completion.
+(Signed by the meeting secretary)
+— Synthetic document for testing —

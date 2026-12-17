@@ -1,0 +1,5 @@
+SYNTHETIC TEST DATA: not a real organization or person
+Server backup report November 2026
+Backup report for November 2026: 30 daily incremental backups completed, 4 weekly full backups completed, 1 failed job on 2026-11-14 re-run successfully.
+Restore test on 2026-11-26 recovered the training management database in 52 minutes.
+— Synthetic document for testing —

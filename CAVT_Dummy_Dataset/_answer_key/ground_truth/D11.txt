@@ -1,0 +1,11 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Ref: IN/2026/0020
+Date: 2026-05-10
+Sender: Partner X
+Type: Incoming letter
+Subject: Partner X follow-up letter
+Dear colleagues, further to our agreement, we confirm that our cooperation runs for 6 months ending 2026-09-30, covering the training of 40 trainees.
+Please confirm the schedule of the second batch and the delivery date of our equipment valued at JOD 15,000.
+(Signature and stamp of the sender)
+— Synthetic document for testing —

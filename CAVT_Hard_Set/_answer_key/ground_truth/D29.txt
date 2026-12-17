@@ -1,0 +1,15 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Document No.: HR-D29
+Department: HR
+Version: 3
+Date: 2026-01-05
+Status: Approved
+Owner: HR Manager
+Classification: Internal
+Level: 1
+Employee Handbook
+Status: Approved. Version 3, English edition of the Arabic Employee Handbook.
+Working hours are Sunday to Thursday, 8:00 AM to 3:30 PM. New employees serve a 3-month probation period.
+Annual leave is 21 working days (30 days after 10 years of service), as defined in the Leave Policy version 2.
+— Synthetic document for testing —

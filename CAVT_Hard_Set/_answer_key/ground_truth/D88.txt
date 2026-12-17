@@ -1,0 +1,14 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Personal Devices Policy
+Document No.: IT-D88
+Department: IT
+Version: 1
+Date: 2026-02-15
+Status: Approved
+Owner: IT Manager
+Classification: Internal
+Level: 1
+1. Summary
+Status: Approved. Personal devices may access email only, with device encryption and a screen lock of 5 minutes or less.
+— Synthetic document for testing —

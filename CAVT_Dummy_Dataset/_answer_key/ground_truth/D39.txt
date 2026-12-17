@@ -1,0 +1,14 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Document No.: FIN-D39
+Department: Finance
+Version: 1
+Date: 2026-10-01
+Status: Approved
+Owner: Finance Manager
+Classification: Internal
+Level: 1
+Budget Guidelines FY2027
+Status: Approved. Departments must submit budget requests by 2026-11-15 using the standard template.
+Planning assumptions: salary growth 3%, general inflation 2.5%, no new capital purchases above JOD 50,000 without Director General approval.
+— Synthetic document for testing —

@@ -1,0 +1,13 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Document No.: IT-D86
+Department: IT
+Version: 1
+Date: 2025-09-01
+Status: Approved
+Owner: IT Manager
+Classification: Internal
+Level: 1
+Acceptable Use Policy
+Status: Approved. Staff may use institutional devices for work purposes only. Installing unapproved software is not permitted.
+— Synthetic document for testing —

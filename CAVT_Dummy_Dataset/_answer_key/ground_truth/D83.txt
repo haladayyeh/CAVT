@@ -1,0 +1,13 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Document No.: IT-D83
+Department: IT
+Version: 1
+Date: 2026-06-10
+Status: Approved
+Owner: IT Manager
+Classification: Confidential
+Level: 2
+Backup Plan
+Status: Approved. Daily incremental backups at 02:00, weekly full backups on Thursday, retention of 90 days. Restore test every quarter.
+— Synthetic document for testing —

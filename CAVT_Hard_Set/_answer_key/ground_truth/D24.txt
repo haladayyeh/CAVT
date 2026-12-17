@@ -1,0 +1,16 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Procurement Thresholds Table
+Document No.: PRC-D24
+Department: Procurement
+Version: 1
+Date: 2026-03-01
+Status: Approved
+Owner: Head of Procurement
+Classification: Internal
+Level: 1
+1. Summary
+Status: Approved. Reference table for procurement approval levels, version 1.
+2. Details
+Up to JOD 500: one quotation, approved by the department head. JOD 501 to JOD 3,000: three quotations, approved by the department head. JOD 3,001 to JOD 20,000: three quotations, approved by Head of Procurement and Finance Manager. Above JOD 20,000: tender, decided by the Tender Committee.
+— Synthetic document for testing —

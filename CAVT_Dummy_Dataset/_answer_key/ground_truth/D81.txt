@@ -1,0 +1,14 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Document No.: IT-D81
+Department: IT
+Version: 3
+Date: 2026-05-01
+Status: Approved
+Owner: IT Manager
+Classification: Internal
+Level: 1
+Information Security Policy
+Status: Approved. Version 3, effective 2026-05-01. All staff must complete security awareness training once a year.
+Data is classified in four levels: Public, Internal, Confidential and Restricted. Restricted data must be encrypted at rest and in transit.
+— Synthetic document for testing —

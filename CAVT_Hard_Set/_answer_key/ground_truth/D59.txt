@@ -1,0 +1,16 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Training Needs Analysis 2027
+Document No.: TRN-D59
+Department: Training
+Version: 1
+Date: 2026-11-12
+Status: Approved
+Owner: Training Manager
+Classification: Confidential
+Level: 2
+1. Summary
+Status: Approved. Survey of 9 partner companies shows the highest demand in industrial automation (7 of 9), cybersecurity (5 of 9) and renewable energy maintenance (4 of 9).
+2. Details
+Recommendation: launch two automation tracks and one cybersecurity track in 2027.
+— Synthetic document for testing —

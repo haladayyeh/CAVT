@@ -1,0 +1,212 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Document No.: STU-L04
+Department: StudentAffairs
+Version: 1
+Date: 2026-08-20
+Status: Approved
+Owner: Head of Student Affairs
+Classification: Public
+Level: 0
+Student Regulations Handbook (Full Edition)
+Status: Approved. Academic year 2026-2027. This full edition complements the short Student Handbook and applies to all students.
+Chapter 1: Admission
+Article 1: International applicants may transfer up to 30% of course hours, using the approved institutional forms. A copy of each decision is kept in the electronic archive.
+Article 2: Applicants must submit certified copies of their documents, unless a specific decision states otherwise.
+Article 3: International applicants must hold a secondary school certificate, according to the approved schedule. Annexes form an integral part of this section.
+Article 4: Applicants may transfer up to 30% of course hours, unless a specific decision states otherwise. This rule applies from the date of approval.
+Article 5: International applicants must submit certified copies of their documents, unless a specific decision states otherwise. Annexes form an integral part of this section.
+Article 6: International applicants must hold a secondary school certificate, in coordination with the relevant department.
+Article 7: Applicants must submit certified copies of their documents, and the decision must be recorded in writing.
+Article 8: Transfer students must hold a secondary school certificate, subject to applicable regulations. A copy of each decision is kept in the electronic archive.
+Article 9: Applicants must submit certified copies of their documents, in coordination with the relevant department.
+Article 10: International applicants must hold a secondary school certificate, and the decision must be recorded in writing.
+Article 11: Applicants may transfer up to 30% of course hours, using the approved institutional forms. Annexes form an integral part of this section.
+Article 12: Transfer students may transfer up to 30% of course hours, unless a specific decision states otherwise.
+Article 13: International applicants must hold a secondary school certificate, within the limits of the annual budget. A copy of each decision is kept in the electronic archive.
+Article 14: International applicants must submit certified copies of their documents, subject to applicable regulations.
+Article 15: Transfer students must submit certified copies of their documents, and the decision must be recorded in writing. A copy of each decision is kept in the electronic archive.
+Article 16: Transfer students must submit certified copies of their documents, using the approved institutional forms. A copy of each decision is kept in the electronic archive.
+Article 17: Applicants may transfer up to 30% of course hours, unless a specific decision states otherwise.
+Article 18: Applicants must submit certified copies of their documents, using the approved institutional forms. This rule applies from the date of approval.
+Chapter 2: Registration
+Article 19: Late registration carries a fee of JOD 10, and the decision must be recorded in writing. Annexes form an integral part of this section.
+Article 20: Late registration carries a fee of JOD 10, after meeting the requirements of this chapter.
+Article 21: The add and drop period ends one week after classes begin, in coordination with the relevant department. A copy of each decision is kept in the electronic archive.
+Article 22: Registration for the first semester ends one week after classes begin, in coordination with the relevant department. Annexes form an integral part of this section.
+Article 23: Registration for the first semester ends one week after classes begin, after meeting the requirements of this chapter.
+Article 24: Registration for the first semester carries a fee of JOD 10, within the limits of the annual budget. Annexes form an integral part of this section.
+Article 25: Late registration runs from 2026-08-24 to 2026-09-07, subject to applicable regulations.
+Article 26: Registration for the first semester carries a fee of JOD 10, subject to applicable regulations.
+Article 27: Registration for the first semester runs from 2026-08-24 to 2026-09-07, and a report must be submitted to the Director General.
+Article 28: Registration for the first semester runs from 2026-08-24 to 2026-09-07, in coordination with the relevant department.
+Article 29: Late registration runs from 2026-08-24 to 2026-09-07, using the approved institutional forms.
+Article 30: The add and drop period carries a fee of JOD 10, within the limits of the annual budget.
+Article 31: Registration for the first semester ends one week after classes begin, unless a specific decision states otherwise.
+Article 32: Registration for the first semester ends one week after classes begin, according to the approved schedule. This rule applies from the date of approval.
+Article 33: Registration for the first semester carries a fee of JOD 10, and a report must be submitted to the Director General.
+Article 34: The add and drop period runs from 2026-08-24 to 2026-09-07, after meeting the requirements of this chapter.
+Article 35: The add and drop period carries a fee of JOD 10, and a report must be submitted to the Director General.
+Article 36: Late registration ends one week after classes begin, in coordination with the relevant department.
+Program | Credit hours | Fee per hour (JOD) | Duration
+Industrial Maintenance | 72 | 18 | 2 years
+Industrial Automation | 76 | 20 | 2 years
+Electrical Systems | 70 | 18 | 2 years
+Mechatronics | 78 | 21 | 2 years
+Occupational Safety | 36 | 15 | 1 year
+Digital Skills | 30 | 14 | 1 year
+Applied Cybersecurity | 60 | 24 | 2 years
+Chapter 3: Attendance
+Article 37: Students means exclusion from the final exam, within the limits of the annual budget. Annexes form an integral part of this section.
+Article 38: Students must attend at least 85% of each course, within the limits of the annual budget. This rule applies from the date of approval.
+Article 39: Medical absence means exclusion from the final exam, according to the approved schedule. This rule applies from the date of approval.
+Article 40: Students must attend at least 85% of each course, unless a specific decision states otherwise.
+Article 41: Medical absence must be supported by an approved medical report, according to the approved schedule.
+Article 42: Absence above 15% of course hours means exclusion from the final exam, and the decision must be recorded in writing.
+Article 43: Medical absence means exclusion from the final exam, subject to applicable regulations. Annexes form an integral part of this section.
+Article 44: Students must be supported by an approved medical report, and a report must be submitted to the Director General. A copy of each decision is kept in the electronic archive.
+Article 45: Medical absence must be supported by an approved medical report, and the decision must be recorded in writing. This rule applies from the date of approval.
+Article 46: Medical absence must be supported by an approved medical report, after meeting the requirements of this chapter.
+Article 47: Students must be supported by an approved medical report, within the limits of the annual budget. Annexes form an integral part of this section.
+Article 48: Students must be supported by an approved medical report, after meeting the requirements of this chapter.
+Article 49: Students must attend at least 85% of each course, within the limits of the annual budget. This rule applies from the date of approval.
+Article 50: Students means exclusion from the final exam, after meeting the requirements of this chapter.
+Article 51: Students must attend at least 85% of each course, unless a specific decision states otherwise. A copy of each decision is kept in the electronic archive.
+Article 52: Students must be supported by an approved medical report, using the approved institutional forms. Annexes form an integral part of this section.
+Article 53: Absence above 15% of course hours must attend at least 85% of each course, using the approved institutional forms. Annexes form an integral part of this section.
+Article 54: Medical absence must be supported by an approved medical report, according to the approved schedule.
+Chapter 4: Examinations
+Article 55: Mobile phones are published within 10 working days, subject to applicable regulations.
+Article 56: Students arriving late to an exam may enter only within the first 15 minutes, in coordination with the relevant department. A copy of each decision is kept in the electronic archive.
+Article 57: Final exam results are published within 10 working days, subject to applicable regulations. Annexes form an integral part of this section.
+Article 58: Final exam results are published within 10 working days, unless a specific decision states otherwise. A copy of each decision is kept in the electronic archive.
+Article 59: Mobile phones may enter only within the first 15 minutes, unless a specific decision states otherwise. Annexes form an integral part of this section.
+Article 60: Mobile phones are published within 10 working days, and the decision must be recorded in writing.
+Article 61: Final exam results may enter only within the first 15 minutes, unless a specific decision states otherwise.
+Article 62: Students arriving late to an exam may enter only within the first 15 minutes, within the limits of the annual budget. This rule applies from the date of approval.
+Article 63: Students arriving late to an exam are not allowed inside the exam hall, according to the approved schedule.
+Article 64: Mobile phones may enter only within the first 15 minutes, in coordination with the relevant department.
+Article 65: Students arriving late to an exam may enter only within the first 15 minutes, and a report must be submitted to the Director General. This rule applies from the date of approval.
+Article 66: Mobile phones may enter only within the first 15 minutes, within the limits of the annual budget.
+Article 67: Final exam results are not allowed inside the exam hall, using the approved institutional forms.
+Article 68: Students arriving late to an exam are published within 10 working days, and a report must be submitted to the Director General. Annexes form an integral part of this section.
+Article 69: Students arriving late to an exam may enter only within the first 15 minutes, after meeting the requirements of this chapter.
+Article 70: Students arriving late to an exam are not allowed inside the exam hall, unless a specific decision states otherwise. A copy of each decision is kept in the electronic archive.
+Article 71: Mobile phones are not allowed inside the exam hall, after meeting the requirements of this chapter. A copy of each decision is kept in the electronic archive.
+Article 72: Final exam results are not allowed inside the exam hall, in coordination with the relevant department.
+Chapter 5: Grading
+Article 73: The pass mark counts for 40% of the final grade, subject to applicable regulations.
+Article 74: Coursework is 60 out of 100, in coordination with the relevant department.
+Article 75: Coursework counts for 40% of the final grade, using the approved institutional forms. A copy of each decision is kept in the electronic archive.
+Article 76: Grade appeals must be submitted within 5 working days of publication, in coordination with the relevant department.
+Article 77: The pass mark must be submitted within 5 working days of publication, and the decision must be recorded in writing.
+Article 78: Grade appeals is 60 out of 100, and the decision must be recorded in writing. A copy of each decision is kept in the electronic archive.
+Article 79: Coursework must be submitted within 5 working days of publication, and a report must be submitted to the Director General.
+Article 80: The pass mark is 60 out of 100, after meeting the requirements of this chapter. Annexes form an integral part of this section.
+Article 81: The pass mark is 60 out of 100, and the decision must be recorded in writing. This rule applies from the date of approval.
+Article 82: Coursework must be submitted within 5 working days of publication, after meeting the requirements of this chapter.
+Article 83: Coursework is 60 out of 100, unless a specific decision states otherwise.
+Article 84: The pass mark counts for 40% of the final grade, subject to applicable regulations. This rule applies from the date of approval.
+Article 85: The pass mark is 60 out of 100, in coordination with the relevant department. Annexes form an integral part of this section.
+Article 86: Coursework must be submitted within 5 working days of publication, after meeting the requirements of this chapter.
+Article 87: Grade appeals must be submitted within 5 working days of publication, according to the approved schedule.
+Article 88: Coursework must be submitted within 5 working days of publication, and the decision must be recorded in writing. This rule applies from the date of approval.
+Article 89: Grade appeals counts for 40% of the final grade, according to the approved schedule. This rule applies from the date of approval.
+Article 90: The pass mark must be submitted within 5 working days of publication, unless a specific decision states otherwise. A copy of each decision is kept in the electronic archive.
+Chapter 6: Scholarships
+Article 91: Applications for scholarships cover 50% of tuition fees, subject to applicable regulations. This rule applies from the date of approval.
+Article 92: Applications for scholarships cover 50% of tuition fees, according to the approved schedule. This rule applies from the date of approval.
+Article 93: Scholarship holders cover 50% of tuition fees, and a report must be submitted to the Director General.
+Article 94: Partial scholarships cover 50% of tuition fees, after meeting the requirements of this chapter. A copy of each decision is kept in the electronic archive.
+Article 95: Partial scholarships cover 50% of tuition fees, and the decision must be recorded in writing.
+Article 96: Partial scholarships must maintain an average of 85% or above, in coordination with the relevant department.
+Article 97: Applications for scholarships cover 50% of tuition fees, subject to applicable regulations.
+Article 98: Applications for scholarships must maintain an average of 85% or above, unless a specific decision states otherwise. This rule applies from the date of approval.
+Article 99: Applications for scholarships close on 2026-09-15, subject to applicable regulations.
+Article 100: Applications for scholarships cover 50% of tuition fees, after meeting the requirements of this chapter. A copy of each decision is kept in the electronic archive.
+Article 101: Partial scholarships must maintain an average of 85% or above, in coordination with the relevant department. A copy of each decision is kept in the electronic archive.
+Article 102: Partial scholarships cover 50% of tuition fees, and the decision must be recorded in writing.
+Article 103: Scholarship holders must maintain an average of 85% or above, unless a specific decision states otherwise.
+Article 104: Scholarship holders cover 50% of tuition fees, within the limits of the annual budget.
+Article 105: Scholarship holders cover 50% of tuition fees, subject to applicable regulations. This rule applies from the date of approval.
+Article 106: Scholarship holders cover 50% of tuition fees, unless a specific decision states otherwise. This rule applies from the date of approval.
+Article 107: Partial scholarships close on 2026-09-15, after meeting the requirements of this chapter. A copy of each decision is kept in the electronic archive.
+Article 108: Applications for scholarships cover 50% of tuition fees, subject to applicable regulations.
+Chapter 7: Student Services
+Article 109: The library lends up to 4 books for 14 days, unless a specific decision states otherwise. A copy of each decision is kept in the electronic archive.
+Article 110: The student counseling office lends up to 4 books for 14 days, according to the approved schedule.
+Article 111: The student counseling office is open Sunday to Thursday from 8:30 AM to 3:00 PM, and the decision must be recorded in writing. This rule applies from the date of approval.
+Article 112: The library lends up to 4 books for 14 days, subject to applicable regulations. This rule applies from the date of approval.
+Article 113: The career center lends up to 4 books for 14 days, according to the approved schedule.
+Article 114: The student counseling office lends up to 4 books for 14 days, unless a specific decision states otherwise. This rule applies from the date of approval.
+Article 127: The library closes at 7:30 PM on Thursdays and remains closed on Fridays and Saturdays.
+Article 115: The career center lends up to 4 books for 14 days, using the approved institutional forms.
+Article 116: The student counseling office lends up to 4 books for 14 days, within the limits of the annual budget. Annexes form an integral part of this section.
+Article 117: The career center is open Sunday to Thursday from 8:30 AM to 3:00 PM, subject to applicable regulations.
+Article 118: The student counseling office is open Sunday to Thursday from 8:30 AM to 3:00 PM, and the decision must be recorded in writing.
+Article 119: The career center organizes two job fairs each year, unless a specific decision states otherwise.
+Article 120: The library lends up to 4 books for 14 days, and a report must be submitted to the Director General.
+Article 121: The career center is open Sunday to Thursday from 8:30 AM to 3:00 PM, in coordination with the relevant department.
+Article 122: The student counseling office organizes two job fairs each year, subject to applicable regulations.
+Article 123: The library lends up to 4 books for 14 days, in coordination with the relevant department.
+Article 124: The career center is open Sunday to Thursday from 8:30 AM to 3:00 PM, according to the approved schedule. A copy of each decision is kept in the electronic archive.
+Article 125: The career center lends up to 4 books for 14 days, in coordination with the relevant department. A copy of each decision is kept in the electronic archive.
+Article 126: The career center organizes two job fairs each year, and a report must be submitted to the Director General. A copy of each decision is kept in the electronic archive.
+Chapter 8: Conduct and Discipline
+Article 128: Minor violations are referred to the discipline committee, after meeting the requirements of this chapter. Annexes form an integral part of this section.
+Article 129: Medium violations lead to a written warning, and a report must be submitted to the Director General. This rule applies from the date of approval.
+Article 130: Minor violations may lead to suspension of up to two weeks, and a report must be submitted to the Director General.
+Article 131: Medium violations lead to a written warning, and a report must be submitted to the Director General. A copy of each decision is kept in the electronic archive.
+Article 132: Minor violations are referred to the discipline committee, subject to applicable regulations.
+Article 133: Medium violations may lead to suspension of up to two weeks, subject to applicable regulations.
+Article 134: Medium violations are referred to the discipline committee, within the limits of the annual budget. This rule applies from the date of approval.
+Article 135: Minor violations may lead to suspension of up to two weeks, unless a specific decision states otherwise.
+Article 136: Medium violations are referred to the discipline committee, and a report must be submitted to the Director General. Annexes form an integral part of this section.
+Article 137: Minor violations lead to a written warning, in coordination with the relevant department. Annexes form an integral part of this section.
+Article 138: Medium violations may lead to suspension of up to two weeks, within the limits of the annual budget. A copy of each decision is kept in the electronic archive.
+Article 139: Medium violations may lead to suspension of up to two weeks, unless a specific decision states otherwise.
+Article 140: Medium violations may lead to suspension of up to two weeks, and the decision must be recorded in writing.
+Article 141: Minor violations lead to a written warning, within the limits of the annual budget. This rule applies from the date of approval.
+Article 142: Serious violations are referred to the discipline committee, after meeting the requirements of this chapter. This rule applies from the date of approval.
+Article 143: Minor violations lead to a written warning, using the approved institutional forms.
+Article 144: Serious violations may lead to suspension of up to two weeks, and the decision must be recorded in writing. Annexes form an integral part of this section.
+Article 145: Serious violations may lead to suspension of up to two weeks, in coordination with the relevant department. This rule applies from the date of approval.
+Chapter 9: Complaints
+Article 146: Complaints replies within 10 working days, within the limits of the annual budget. Annexes form an integral part of this section.
+Article 147: Complaints replies within 10 working days, subject to applicable regulations. This rule applies from the date of approval.
+Article 148: The complaints committee replies within 10 working days, unless a specific decision states otherwise.
+Article 149: The complaints committee may appeal to the Director General, in coordination with the relevant department. A copy of each decision is kept in the electronic archive.
+Article 150: Complaints replies within 10 working days, in coordination with the relevant department.
+Article 151: Complaints must be submitted in writing within 10 days, according to the approved schedule.
+Article 152: The complaints committee may appeal to the Director General, and a report must be submitted to the Director General.
+Article 153: Complaints replies within 10 working days, unless a specific decision states otherwise.
+Article 154: Complaints replies within 10 working days, and a report must be submitted to the Director General. Annexes form an integral part of this section.
+Article 155: Complaints may appeal to the Director General, subject to applicable regulations. This rule applies from the date of approval.
+Article 156: Students replies within 10 working days, unless a specific decision states otherwise.
+Article 157: Complaints replies within 10 working days, unless a specific decision states otherwise. A copy of each decision is kept in the electronic archive.
+Article 158: Students may appeal to the Director General, unless a specific decision states otherwise.
+Article 159: Students may appeal to the Director General, using the approved institutional forms.
+Article 160: The complaints committee may appeal to the Director General, after meeting the requirements of this chapter. This rule applies from the date of approval.
+Article 161: Complaints must be submitted in writing within 10 days, unless a specific decision states otherwise. Annexes form an integral part of this section.
+Article 162: The complaints committee may appeal to the Director General, in coordination with the relevant department.
+Article 163: The complaints committee may appeal to the Director General, within the limits of the annual budget. A copy of each decision is kept in the electronic archive.
+Chapter 10: Safety in Workshops
+Article 164: Protective equipment must be reported immediately to the workshop supervisor, within the limits of the annual budget. Annexes form an integral part of this section.
+Article 165: Accidents must follow the instructions of the trainer, in coordination with the relevant department.
+Article 166: Students in workshops must be reported immediately to the workshop supervisor, and a report must be submitted to the Director General. A copy of each decision is kept in the electronic archive.
+Article 167: Students in workshops must be reported immediately to the workshop supervisor, subject to applicable regulations. This rule applies from the date of approval.
+Article 168: Accidents must follow the instructions of the trainer, using the approved institutional forms.
+Article 169: Students in workshops must be worn at all times, and the decision must be recorded in writing.
+Article 170: Students in workshops must be worn at all times, after meeting the requirements of this chapter.
+Article 171: Students in workshops must follow the instructions of the trainer, according to the approved schedule.
+Article 172: Students in workshops must be worn at all times, and the decision must be recorded in writing. A copy of each decision is kept in the electronic archive.
+Article 173: Students in workshops must be reported immediately to the workshop supervisor, after meeting the requirements of this chapter.
+Article 174: Students in workshops must be worn at all times, in coordination with the relevant department. A copy of each decision is kept in the electronic archive.
+Article 175: Accidents must follow the instructions of the trainer, within the limits of the annual budget.
+Article 176: Students in workshops must follow the instructions of the trainer, using the approved institutional forms.
+Article 177: Students in workshops must be reported immediately to the workshop supervisor, according to the approved schedule.
+Article 178: Protective equipment must be worn at all times, subject to applicable regulations.
+Article 179: Protective equipment must follow the instructions of the trainer, using the approved institutional forms.
+Article 180: Students in workshops must be reported immediately to the workshop supervisor, in coordination with the relevant department. A copy of each decision is kept in the electronic archive.
+Article 181: Students in workshops must be reported immediately to the workshop supervisor, unless a specific decision states otherwise. This rule applies from the date of approval.
+— Synthetic document for testing —

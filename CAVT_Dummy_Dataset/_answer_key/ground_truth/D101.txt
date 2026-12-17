@@ -1,0 +1,12 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Ref: OUT/2026/0053
+Date: 2026-09-25
+Recipient: Delta Manufacturing Co.
+Type: Outgoing letter
+In reply to: IN/2026/0042
+Subject: Final certificates for interns
+Following your report of 2026-09-15, we attach the certificates of the 18 interns who completed the program.
+Sincerely,
+Authorized signatory
+— Synthetic document for testing —

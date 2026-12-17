@@ -1,0 +1,11 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Ref: IN/2026/0042
+Date: 2026-09-15
+Sender: Delta Manufacturing Co.
+Type: Incoming letter
+Subject: Internship feedback report
+Delta Manufacturing Co. reports that 18 of the 20 interns completed the program. Average supervisor rating 4.2 out of 5.
+Please send the final certificates by 2026-10-05.
+(Signature and stamp of the sender)
+— Synthetic document for testing —

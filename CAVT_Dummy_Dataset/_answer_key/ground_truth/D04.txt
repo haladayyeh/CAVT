@@ -1,0 +1,15 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Document No.: PRC-D04
+Department: Procurement
+Version: 3
+Date: 2026-03-01
+Status: Approved
+Owner: Head of Procurement
+Classification: Internal
+Level: 1
+Procurement Procedure Summary
+Status: Approved. Version 3, effective 2026-03-01. This is an English summary of the Arabic Procurement Procedure (Version 3).
+Approval limits: department heads may approve purchases up to JOD 3,000. Purchases from JOD 3,001 to JOD 20,000 need the joint approval of the Head of Procurement and the Finance Manager. Above JOD 20,000 the Tender Committee decides.
+Quotations: one quotation up to JOD 500; at least three quotations from JOD 501 to JOD 20,000. Evaluation of quotations must be completed within 10 working days.
+— Synthetic document for testing —

@@ -1,0 +1,13 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Document No.: QA-D80
+Department: QualityAssurance
+Version: 1
+Date: 2025-12-01
+Status: Approved
+Owner: Head of Quality Assurance
+Classification: Internal
+Level: 1
+Quality Manual
+Status: Approved. The manual describes the quality management system, internal audits every 12 months, and corrective action within 45 days.
+— Synthetic document for testing —

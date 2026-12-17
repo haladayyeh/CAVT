@@ -1,0 +1,14 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Document No.: STU-D65
+Department: StudentAffairs
+Version: 1
+Date: 2026-08-20
+Status: Approved
+Owner: Head of Student Affairs
+Classification: Public
+Level: 0
+Student Handbook
+Status: Approved. Academic year 2026-2027. English edition of the Student Handbook.
+Students must attend at least 85% of each course; absence above 15% means exclusion from the final exam.
+— Synthetic document for testing —

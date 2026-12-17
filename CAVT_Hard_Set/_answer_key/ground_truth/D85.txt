@@ -1,0 +1,14 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Internal Systems User Guide
+Document No.: IT-D85
+Department: IT
+Version: 1
+Date: 2026-03-01
+Status: Approved
+Owner: IT Manager
+Classification: Internal
+Level: 1
+1. Summary
+Status: Approved. Explains how to request access, reset a password, and report an incident through the IT service desk (extension 410).
+— Synthetic document for testing —

@@ -1,0 +1,179 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Document No.: IT-L06
+Department: IT
+Version: 1
+Date: 2026-06-01
+Status: Approved
+Owner: IT Manager
+Classification: Confidential
+Level: 2
+IT Operations Manual
+Status: Approved. Version 1. This manual describes daily IT operations and must be read together with the Information Security Policy.
+1. Scope
+Section 1: This manual must follow this manual, and the decision must be recorded in writing. Annexes form an integral part of this section.
+Section 2: IT staff must sign the confidentiality agreement, within the limits of the annual budget. Annexes form an integral part of this section.
+Section 3: Contractors covers all institutional systems and networks, according to the approved schedule. Annexes form an integral part of this section.
+Section 4: This manual must follow this manual, after meeting the requirements of this chapter.
+Section 5: This manual must follow this manual, in coordination with the relevant department. A copy of each decision is kept in the electronic archive.
+Section 6: This manual covers all institutional systems and networks, and the decision must be recorded in writing. Annexes form an integral part of this section.
+Section 7: This manual must sign the confidentiality agreement, unless a specific decision states otherwise.
+Section 8: Contractors must follow this manual, unless a specific decision states otherwise. A copy of each decision is kept in the electronic archive.
+Section 9: This manual must sign the confidentiality agreement, within the limits of the annual budget.
+Section 10: This manual must follow this manual, within the limits of the annual budget. Annexes form an integral part of this section.
+Section 11: This manual covers all institutional systems and networks, after meeting the requirements of this chapter.
+Section 12: Contractors must sign the confidentiality agreement, after meeting the requirements of this chapter. This rule applies from the date of approval.
+Section 13: Contractors must sign the confidentiality agreement, in coordination with the relevant department. Annexes form an integral part of this section.
+Section 14: This manual must sign the confidentiality agreement, according to the approved schedule.
+Section 15: This manual covers all institutional systems and networks, within the limits of the annual budget. A copy of each decision is kept in the electronic archive.
+Section 16: Contractors covers all institutional systems and networks, unless a specific decision states otherwise. This rule applies from the date of approval.
+Section 17: Contractors must follow this manual, using the approved institutional forms. This rule applies from the date of approval.
+Section 18: IT staff covers all institutional systems and networks, according to the approved schedule.
+2. Access Management
+Section 19: New accounts are created only after an approved request from the line manager, according to the approved schedule.
+Section 20: New accounts are disabled on the last working day, according to the approved schedule.
+Section 21: Accounts of departing staff are disabled on the last working day, and a report must be submitted to the Director General. Annexes form an integral part of this section.
+Section 22: Access rights are reviewed every 6 months, subject to applicable regulations.
+Section 23: Accounts of departing staff are created only after an approved request from the line manager, within the limits of the annual budget. This rule applies from the date of approval.
+Section 24: Access rights are disabled on the last working day, unless a specific decision states otherwise.
+Section 25: Accounts of departing staff are reviewed every 6 months, according to the approved schedule.
+Section 26: Accounts of departing staff are disabled on the last working day, subject to applicable regulations.
+Section 27: Access rights are disabled on the last working day, subject to applicable regulations. A copy of each decision is kept in the electronic archive.
+Section 28: Access rights are reviewed every 6 months, according to the approved schedule.
+Section 29: New accounts are disabled on the last working day, subject to applicable regulations.
+Section 30: Access rights are created only after an approved request from the line manager, after meeting the requirements of this chapter. Annexes form an integral part of this section.
+Section 31: Access rights are disabled on the last working day, and the decision must be recorded in writing. Annexes form an integral part of this section.
+Section 32: Accounts of departing staff are created only after an approved request from the line manager, according to the approved schedule.
+Section 33: New accounts are disabled on the last working day, within the limits of the annual budget.
+Section 34: Access rights are disabled on the last working day, in coordination with the relevant department.
+Section 35: Access rights are disabled on the last working day, using the approved institutional forms. This rule applies from the date of approval.
+Section 36: New accounts are reviewed every 6 months, subject to applicable regulations. This rule applies from the date of approval.
+3. Passwords and Authentication
+Section 37: Accounts must be at least 12 characters long and changed every 90 days, subject to applicable regulations. A copy of each decision is kept in the electronic archive.
+Section 38: Administrator accounts must be at least 12 characters long and changed every 90 days, within the limits of the annual budget. This rule applies from the date of approval.
+Section 39: Passwords are locked after 5 failed attempts, in coordination with the relevant department. This rule applies from the date of approval.
+Section 40: Passwords must be at least 12 characters long and changed every 90 days, according to the approved schedule.
+Section 41: Administrator accounts must be at least 12 characters long and changed every 90 days, in coordination with the relevant department.
+Section 42: Administrator accounts must use multi-factor authentication, within the limits of the annual budget.
+Section 43: Passwords must use multi-factor authentication, according to the approved schedule.
+Section 44: Passwords are locked after 5 failed attempts, within the limits of the annual budget.
+Section 45: Accounts must use multi-factor authentication, within the limits of the annual budget.
+Section 46: Accounts are locked after 5 failed attempts, in coordination with the relevant department. Annexes form an integral part of this section.
+Section 47: Administrator accounts must use multi-factor authentication, within the limits of the annual budget. Annexes form an integral part of this section.
+Section 48: Accounts are locked after 5 failed attempts, and a report must be submitted to the Director General.
+Section 49: Accounts must be at least 12 characters long and changed every 90 days, and the decision must be recorded in writing.
+Section 50: Administrator accounts are locked after 5 failed attempts, after meeting the requirements of this chapter. A copy of each decision is kept in the electronic archive.
+Section 51: Passwords must use multi-factor authentication, and the decision must be recorded in writing.
+Section 52: Passwords must be at least 12 characters long and changed every 90 days, and the decision must be recorded in writing. This rule applies from the date of approval.
+Section 53: Accounts must use multi-factor authentication, using the approved institutional forms.
+Section 54: Accounts must use multi-factor authentication, according to the approved schedule.
+4. Remote Access
+Section 55: Remote access is provided only through the institutional VPN, in coordination with the relevant department. This rule applies from the date of approval.
+Section 56: Personal devices are logged and reviewed monthly, and a report must be submitted to the Director General.
+Section 57: Remote sessions may access email only, unless a specific decision states otherwise. This rule applies from the date of approval.
+Section 58: Remote sessions are logged and reviewed monthly, in coordination with the relevant department. A copy of each decision is kept in the electronic archive.
+Section 73: VPN sessions expire automatically after 8 hours, and users must sign in again with multi-factor authentication.
+Section 59: Remote sessions may access email only, using the approved institutional forms. A copy of each decision is kept in the electronic archive.
+Section 60: Remote access is provided only through the institutional VPN, according to the approved schedule.
+Section 61: Remote access are logged and reviewed monthly, using the approved institutional forms.
+Section 62: Personal devices is provided only through the institutional VPN, unless a specific decision states otherwise. A copy of each decision is kept in the electronic archive.
+Section 63: Personal devices is provided only through the institutional VPN, after meeting the requirements of this chapter. This rule applies from the date of approval.
+Section 64: Remote access is provided only through the institutional VPN, and the decision must be recorded in writing. A copy of each decision is kept in the electronic archive.
+Section 65: Remote access may access email only, and the decision must be recorded in writing. A copy of each decision is kept in the electronic archive.
+Section 66: Remote access is provided only through the institutional VPN, and the decision must be recorded in writing.
+Section 67: Remote access is provided only through the institutional VPN, unless a specific decision states otherwise. Annexes form an integral part of this section.
+Section 68: Personal devices is provided only through the institutional VPN, and the decision must be recorded in writing.
+Section 69: Remote access are logged and reviewed monthly, using the approved institutional forms. This rule applies from the date of approval.
+Section 70: Remote sessions are logged and reviewed monthly, in coordination with the relevant department. This rule applies from the date of approval.
+Section 71: Remote access may access email only, within the limits of the annual budget. This rule applies from the date of approval.
+Section 72: Remote sessions may access email only, within the limits of the annual budget. This rule applies from the date of approval.
+5. Backup and Recovery
+Section 74: Restore tests run daily at 02:00, subject to applicable regulations. Annexes form an integral part of this section.
+Section 75: Restore tests run weekly on Thursday with 90 days retention, and the decision must be recorded in writing. A copy of each decision is kept in the electronic archive.
+Section 76: Incremental backups are performed every quarter, according to the approved schedule.
+Section 77: Full backups are performed every quarter, using the approved institutional forms. Annexes form an integral part of this section.
+Section 78: Full backups are performed every quarter, in coordination with the relevant department.
+Section 79: Incremental backups are performed every quarter, in coordination with the relevant department.
+Section 80: Restore tests run daily at 02:00, within the limits of the annual budget. This rule applies from the date of approval.
+Section 81: Full backups are performed every quarter, in coordination with the relevant department.
+Section 82: Full backups run weekly on Thursday with 90 days retention, using the approved institutional forms.
+Section 83: Full backups run daily at 02:00, using the approved institutional forms. Annexes form an integral part of this section.
+Section 84: Full backups run daily at 02:00, and a report must be submitted to the Director General.
+Section 85: Restore tests run weekly on Thursday with 90 days retention, unless a specific decision states otherwise. A copy of each decision is kept in the electronic archive.
+Section 86: Incremental backups are performed every quarter, after meeting the requirements of this chapter. A copy of each decision is kept in the electronic archive.
+Section 87: Incremental backups are performed every quarter, according to the approved schedule.
+Section 88: Restore tests run weekly on Thursday with 90 days retention, after meeting the requirements of this chapter.
+Section 89: Full backups run daily at 02:00, in coordination with the relevant department. A copy of each decision is kept in the electronic archive.
+Section 90: Incremental backups run weekly on Thursday with 90 days retention, after meeting the requirements of this chapter.
+Section 91: Restore tests are performed every quarter, unless a specific decision states otherwise. This rule applies from the date of approval.
+System | Backup type | Schedule | Retention
+Trainee management system | Incremental + full | Daily 02:00 / Thursday | 90 days
+Email | Incremental + full | Daily 02:00 / Thursday | 90 days
+File server | Incremental + full | Daily 02:00 / Thursday | 90 days
+Finance system | Incremental + full | Daily 02:00 / Thursday | 90 days
+HR system | Incremental + full | Daily 02:00 / Thursday | 90 days
+Website | Incremental + full | Daily 02:00 / Thursday | 90 days
+6. Patch Management
+Section 92: Critical security patches are applied within 7 days of release, according to the approved schedule. This rule applies from the date of approval.
+Section 93: Critical security patches are applied within 7 days of release, subject to applicable regulations. This rule applies from the date of approval.
+Section 94: Regular updates are restarted only during the maintenance window, subject to applicable regulations.
+Section 95: Critical security patches are restarted only during the maintenance window, using the approved institutional forms. This rule applies from the date of approval.
+Section 96: Critical security patches are applied monthly during the maintenance window, unless a specific decision states otherwise.
+Section 97: Critical security patches are applied monthly during the maintenance window, unless a specific decision states otherwise. Annexes form an integral part of this section.
+Section 98: Regular updates are applied within 7 days of release, in coordination with the relevant department.
+Section 99: Critical security patches are restarted only during the maintenance window, according to the approved schedule.
+Section 100: Servers are restarted only during the maintenance window, according to the approved schedule. Annexes form an integral part of this section.
+Section 101: Servers are restarted only during the maintenance window, unless a specific decision states otherwise. This rule applies from the date of approval.
+Section 102: Regular updates are restarted only during the maintenance window, unless a specific decision states otherwise.
+Section 103: Critical security patches are applied within 7 days of release, using the approved institutional forms.
+Section 104: Regular updates are applied monthly during the maintenance window, using the approved institutional forms.
+Section 105: Critical security patches are restarted only during the maintenance window, in coordination with the relevant department.
+Section 106: Regular updates are applied within 7 days of release, according to the approved schedule. Annexes form an integral part of this section.
+Section 107: Regular updates are applied within 7 days of release, and the decision must be recorded in writing. Annexes form an integral part of this section.
+Section 108: Regular updates are restarted only during the maintenance window, unless a specific decision states otherwise. A copy of each decision is kept in the electronic archive.
+Section 109: Critical security patches are applied within 7 days of release, subject to applicable regulations.
+7. Incident Response
+Section 110: Incident reports are kept for 3 years, within the limits of the annual budget. Annexes form an integral part of this section.
+Section 111: The incident team must be reported to the service desk on extension 410, in coordination with the relevant department.
+Section 112: Security incidents responds within 1 hour for critical incidents, within the limits of the annual budget.
+Section 113: Incident reports are kept for 3 years, within the limits of the annual budget.
+Section 114: Security incidents responds within 1 hour for critical incidents, according to the approved schedule. Annexes form an integral part of this section.
+Section 115: Incident reports responds within 1 hour for critical incidents, subject to applicable regulations. A copy of each decision is kept in the electronic archive.
+Section 116: Security incidents must be reported to the service desk on extension 410, subject to applicable regulations. Annexes form an integral part of this section.
+Section 117: Security incidents are kept for 3 years, using the approved institutional forms. This rule applies from the date of approval.
+Section 118: Security incidents are kept for 3 years, according to the approved schedule. A copy of each decision is kept in the electronic archive.
+Section 119: Security incidents are kept for 3 years, within the limits of the annual budget. This rule applies from the date of approval.
+Section 120: Security incidents responds within 1 hour for critical incidents, within the limits of the annual budget.
+Section 121: The incident team are kept for 3 years, using the approved institutional forms.
+Section 122: Security incidents must be reported to the service desk on extension 410, in coordination with the relevant department. A copy of each decision is kept in the electronic archive.
+Section 123: Incident reports must be reported to the service desk on extension 410, after meeting the requirements of this chapter.
+Section 124: The incident team responds within 1 hour for critical incidents, subject to applicable regulations.
+Section 125: Security incidents must be reported to the service desk on extension 410, subject to applicable regulations.
+Section 126: Incident reports are kept for 3 years, unless a specific decision states otherwise. A copy of each decision is kept in the electronic archive.
+Section 127: The incident team must be reported to the service desk on extension 410, using the approved institutional forms. Annexes form an integral part of this section.
+8. Logging and Monitoring
+Section 128: System logs are reviewed weekly, using the approved institutional forms. This rule applies from the date of approval.
+Section 129: Alerts are sent to the IT manager by email, after meeting the requirements of this chapter. Annexes form an integral part of this section.
+Section 130: Access logs are reviewed weekly, subject to applicable regulations. Annexes form an integral part of this section.
+Section 131: System logs are retained for 12 months, according to the approved schedule. This rule applies from the date of approval.
+Section 132: Alerts are reviewed weekly, using the approved institutional forms. This rule applies from the date of approval.
+Section 133: Access logs are sent to the IT manager by email, using the approved institutional forms.
+Section 134: System logs are reviewed weekly, using the approved institutional forms.
+Section 135: System logs are reviewed weekly, using the approved institutional forms.
+Section 136: System logs are retained for 12 months, according to the approved schedule.
+Section 137: System logs are sent to the IT manager by email, unless a specific decision states otherwise. This rule applies from the date of approval.
+Section 138: System logs are sent to the IT manager by email, and a report must be submitted to the Director General.
+Section 139: Access logs are sent to the IT manager by email, within the limits of the annual budget.
+Section 140: System logs are retained for 12 months, unless a specific decision states otherwise. This rule applies from the date of approval.
+Section 141: Alerts are sent to the IT manager by email, and the decision must be recorded in writing. This rule applies from the date of approval.
+Section 142: Access logs are reviewed weekly, subject to applicable regulations. This rule applies from the date of approval.
+Section 143: System logs are reviewed weekly, subject to applicable regulations.
+Section 144: Access logs are retained for 12 months, subject to applicable regulations. This rule applies from the date of approval.
+Section 145: System logs are retained for 12 months, within the limits of the annual budget.
+Annex: Service levels
+Priority | Response time | Resolution target
+Critical | 1 hour | 4 hours
+High | 4 hours | 1 working day
+Medium | 1 working day | 3 working days
+Low | 2 working days | 10 working days
+— Synthetic document for testing —

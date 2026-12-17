@@ -1,0 +1,14 @@
+Demo Technical Training Institute
+SYNTHETIC TEST DATA: not a real organization or person
+Document No.: PRG-D53
+Department: Programs
+Version: 1
+Date: 2025-10-01
+Status: Approved
+Owner: Head of Programs and Partnerships
+Classification: Internal
+Level: 1
+Partnership Framework
+Status: Approved. Partnerships move through five stages: introduction, feasibility, memorandum of understanding, implementation agreement, and review.
+Agreements up to two years are signed by the Director General; longer agreements require Board approval.
+— Synthetic document for testing —

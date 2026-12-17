@@ -1,2 +1,25 @@
+# Secrets
+.env
+
+# Teammate's rules
 *.zip
 *.db
+
+# .NET
+bin/
+obj/
+
+# Python
+__pycache__/
+.venv/
+*.pyc
+
+# Node
+node_modules/
+dist/
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+.DS_Store

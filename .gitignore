@@ -29,3 +29,4 @@ loadtest/results.*
 tests/security/results_*.csv
 eval/results.csv
 backend/Cavt.Api/uploads/
+ai-service/.ocr_cache/

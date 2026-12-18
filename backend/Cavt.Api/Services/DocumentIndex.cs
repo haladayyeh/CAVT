@@ -62,7 +62,9 @@ public class DocumentIndex(AppDbContext db, AiClient ai)
     // Follow-up radar (use case 04), already filtered for the user.
     // Incoming letters with no recorded reply, plus outgoing requests marked as waiting for an answer.
     // reply_status NULL = we cannot tell from the data: the item is shown as "uncertain", never as a fact.
-    public async Task<List<object>> FollowupsAsync(string role, string? dept, string? correspondent)
+    public record Followup(Document Document, string Certainty, bool LowOcr, bool Overdue, int? DaysLeft);
+
+    public async Task<List<Followup>> FollowupsAsync(string role, string? dept, string? correspondent)
     {
         var q = db.Documents.Where(AccessPolicy.CanRead(role, dept))
             .Where(d => d.Source == "diwan" &&
@@ -73,14 +75,12 @@ public class DocumentIndex(AppDbContext db, AiClient ai)
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var items = await q.OrderBy(d => d.DueDate == null).ThenBy(d => d.DueDate).ThenBy(d => d.DocDate).ToListAsync();
-        return items.Select(d => (object)new
-        {
-            document = d,
-            certainty = d.ReplyStatus == "pending" ? "confirmed_pending" : "uncertain_status",
-            lowOcr = d.OcrConfidence is < 0.6f,
-            overdue = d.DueDate is not null && d.DueDate < today,
-            daysLeft = d.DueDate is { } due ? due.DayNumber - today.DayNumber : (int?)null,
-        }).ToList();
+        return items.Select(d => new Followup(
+            d,
+            d.ReplyStatus == "pending" ? "confirmed_pending" : "uncertain_status",
+            d.OcrConfidence is < 0.6f,
+            d.DueDate is not null && d.DueDate < today,
+            d.DueDate is { } due ? due.DayNumber - today.DayNumber : null)).ToList();
     }
 
     async Task<NpgsqlConnection> OpenAsync()

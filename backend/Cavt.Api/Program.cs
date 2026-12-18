@@ -1,4 +1,6 @@
 using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using Cavt.Api.Data;
 using Cavt.Api.Security;
 using Cavt.Api.Services;
@@ -8,6 +10,15 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 var cfg = builder.Configuration;
+
+// Refuse to start outside Development with a missing, short or sample secret.
+foreach (var (name, minLength) in new[] { ("Jwt:Key", 32), ("Internal:Key", 16) })
+{
+    var value = cfg[name] ?? "";
+    var weak = value.Length < minLength || value.Contains("change-me") || value.StartsWith("dev-");
+    if (weak && !builder.Environment.IsDevelopment())
+        throw new InvalidOperationException($"{name} is missing, shorter than {minLength} characters or a sample value. Set it in .env.");
+}
 
 builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(cfg.GetConnectionString("Db")));
 builder.Services.AddSingleton<JwtService>();
@@ -27,6 +38,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         ValidateIssuer = false,
         ValidateAudience = false,
         ValidateLifetime = true,
+        ClockSkew = TimeSpan.FromMinutes(1),
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(cfg["Jwt:Key"]!)),
     });
 builder.Services.AddAuthorization();
@@ -34,16 +46,40 @@ builder.Services.AddAuthorization();
 // restricted document would differ from the answer for a missing one. Identical answers hide existence.
 builder.Services.AddControllers().ConfigureApiBehaviorOptions(o => o.SuppressMapClientErrors = true);
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+
+// Rate limits: login per client address (brute force), chat and uploads per user (protects the local LLM).
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = cfg.GetValue("RateLimits:LoginPerMinute", 10), Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy("ai", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.Identity?.Name ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = cfg.GetValue("RateLimits:AiPerMinute", 30), Window = TimeSpan.FromMinutes(1) }));
+});
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(cfg["Cors:Origin"] ?? "http://localhost:5173").AllowAnyHeader().AllowAnyMethod()
      .WithExposedHeaders("X-Response-Time-Ms")));
 
 var app = builder.Build();
 
+// Unhandled errors: logged with details on the server, a plain 500 to the client (no stack trace outside Development).
+if (!app.Environment.IsDevelopment()) app.UseExceptionHandler();
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
+    ctx.Response.Headers["X-Frame-Options"] = "DENY";
+    await next();
+});
+
 app.MapOpenApi();                 // contract for the AI team: GET /openapi/v1.json
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 

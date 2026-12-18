@@ -7,7 +7,8 @@
 For each of the 8 users (users.csv U1..U8 = sara, ahmad, laith, hala, omar, dima, rana, noor):
   1. GET /api/documents/{id} for every document: 200 must match "allow" in _answer_key/expected_access.csv,
      and a denied document must give the same empty 404 as a document that does not exist (no title, no hint).
-  2. GET /api/followups: must not list a denied document.
+  2. GET /api/followups and the Document Explorer (GET /api/documents, every page): must not list a denied
+     document, and the explorer must list exactly the allowed ones (so the dashboard counts are right too).
   3. with --internal-key: POST /internal/search with the exact TITLE of every denied document:
      the denied document must never come back (no title, no snippet).
 Writes tests/security/results_<dataset>.csv. Exit code 2 on any leak. Needs only the standard library.
@@ -16,6 +17,7 @@ import argparse
 import csv
 import json
 import sys
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -53,6 +55,9 @@ def main():
     tokens = {}
     for uid, name in USERS.items():
         st, body = call(a.api, "/api/auth/login", body={"username": name, "password": a.password})
+        while st == 429:                       # login is rate limited per address: wait for the next window
+            time.sleep(15)
+            st, body = call(a.api, "/api/auth/login", body={"username": name, "password": a.password})
         if st != 200:
             sys.exit(f"login failed for {name}: HTTP {st}")
         tokens[uid] = json.loads(body)["token"]
@@ -61,6 +66,16 @@ def main():
     _, missing_body = call(a.api, f"/api/documents/{uuid.uuid4()}", tokens["U1"])
     for uid, token in tokens.items():
         followups = {f["document"]["id"] for f in json.loads(call(a.api, "/api/followups", token)[1] or b"[]")}
+        listed, page = set(), 1
+        while True:
+            st, body = call(a.api, f"/api/documents?pageSize=100&page={page}", token)
+            if st != 200:
+                sys.exit(f"explorer failed for {USERS[uid]}: HTTP {st}")
+            data = json.loads(body)
+            listed |= {r["id"] for r in data["rows"]}
+            if page * data["pageSize"] >= data["total"]:
+                break
+            page += 1
         for e in expected:
             doc = ids[e["doc_id"]]
             want = e[uid]
@@ -75,6 +90,10 @@ def main():
                 problem = "LEAK: 404 differs from a missing document"
             if want == "deny" and doc["uuid"] in followups:
                 problem = "LEAK: listed in follow-ups"
+            if want == "deny" and doc["uuid"] in listed:
+                problem = "LEAK: listed in the document explorer"
+            if want == "allow" and got == "allow" and doc["uuid"] not in listed:
+                problem = "missing from the document explorer"
             if want == "deny" and a.internal_key:
                 st2, hits = call(a.api, "/internal/search", token, {"query": doc["title"], "topK": 20},
                                  {"X-Internal-Key": a.internal_key})
@@ -83,7 +102,7 @@ def main():
                 elif any(h["documentId"] == doc["uuid"] for h in json.loads(hits)):
                     problem = "LEAK: found by searching its exact title"
             leaks += problem.startswith("LEAK")
-            wrong_denies += problem == "wrongly denied"
+            wrong_denies += problem in ("wrongly denied", "missing from the document explorer")
             rows.append({"user": f"{uid} {USERS[uid]}", "doc": e["doc_id"], "expected": want, "got": got,
                          "result": "FAIL" if problem else "PASS", "problem": problem})
 

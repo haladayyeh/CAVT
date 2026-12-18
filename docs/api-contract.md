@@ -11,11 +11,20 @@ JSON uses camelCase. If you change a shape, update `backend/Cavt.Api/Models/Dtos
 | GET | `/api/auth/demo-users` | anyone | Demo user list for the role switcher |
 | GET | `/api/auth/me` | user | Current user |
 | POST | `/api/chat` | user | `{message, history[]}` → `ChatResponse` |
-| GET | `/api/documents/{id}` | user | Document metadata (404 if not allowed) |
 | GET | `/api/actions?status=pending` | user | Reviewers see all, others see their own |
 | POST | `/api/actions/{id}/approve` | reviewer | `{note?, overridePayload?}` |
 | POST | `/api/actions/{id}/reject` | reviewer | `{note?}` |
-| GET | `/api/audit` | admin | Audit log |
+| POST | `/api/auth/logout` | user | Writes the logout to the audit log (the UI drops the token) |
+| GET | `/api/dashboard` | user | Counts by repository, status, department, follow-ups, approvals, recent documents and activity, all over what the user may see |
+| GET | `/api/documents?q=&source=&department=&status=&level=&docType=&lang=&sort=&page=&pageSize=` | user | Document Explorer: paged `{total, page, pageSize, rows}` |
+| GET | `/api/documents/facets` | user | Filter values with counts, over what the user may see |
+| GET | `/api/documents/{id}` | user | `{document, versions, chunks}` (404 if not allowed, same as missing) |
+| GET | `/api/followups` | user | Follow-up radar |
+| POST | `/api/filing/upload` | staff | multipart `file`, `title?` → suggestion + pending action |
+| GET | `/api/filing/unclassified` · POST `/api/filing/{id}/suggest` · GET `/api/filing/rules` | admin / user | Filing workflow |
+| GET | `/api/audit?user=&action=` · GET `/api/metrics` | admin | Audit log, live response times |
+
+Limits: login 10 a minute per client address, chat and upload 30 a minute per user (`RateLimits:*`), answer 429.
 
 ```json
 // ChatResponse

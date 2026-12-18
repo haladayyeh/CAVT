@@ -1,0 +1,8 @@
+{
+  "_comment": "External parties in DIWAN that appear under more than one name (Arabic and English). The first name is the one shown. 'internal' lists addressees that are not partners.",
+  "partners": [
+    ["Partner X", "الشريك X"],
+    ["Delta Manufacturing Co.", "شركة دلتا للتصنيع"]
+  ],
+  "internal": ["جميع الموظفين", "جميع الأقسام", "المدير العام", "فريق المالية"]
+}

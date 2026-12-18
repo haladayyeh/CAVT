@@ -15,8 +15,9 @@ from app import config, embeddings
 
 CHUNK_CHARS, OVERLAP = 1000, 150
 DOC_COLUMNS = ["id", "source", "external_ref", "title", "lang", "department", "folder_path", "doc_type",
-               "status", "version_group", "version_label", "supersedes_id", "doc_date", "classification",
-               "allowed_roles", "correspondent", "direction", "reply_status", "due_date", "file_path"]
+               "status", "version_group", "version_label", "supersedes_id", "doc_date", "classification_level",
+               "classification", "allowed_roles", "owner", "tags", "uploaded_by", "correspondent", "direction",
+               "reply_status", "due_date", "file_path"]
 
 
 def pdf_pages(path: Path) -> list[tuple[int, str, float | None]]:

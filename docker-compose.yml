@@ -24,6 +24,9 @@ services:
       Internal__Key: ${INTERNAL_KEY}
       Ai__BaseUrl: http://ai:8000
       Cors__Origin: http://localhost:8081
+      Uploads__Path: /app/uploads
+    volumes:
+      - uploads:/app/uploads          # staged uploads (our own area, never DIWAN or the shared folders)
     ports: ["8080:8080"]
     depends_on:
       db: { condition: service_healthy }
@@ -41,6 +44,12 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     volumes:
       - ./data:/app/data:ro
+      # Source documents for ingestion (jsonl paths point to ../../CAVT_*). Only DIWAN and SharedFolders are
+      # mounted: the answer keys (_answer_key/) never enter the container.
+      - ./CAVT_Dummy_Dataset/DIWAN:/app/CAVT_Dummy_Dataset/DIWAN:ro
+      - ./CAVT_Dummy_Dataset/SharedFolders:/app/CAVT_Dummy_Dataset/SharedFolders:ro
+      - ./CAVT_Hard_Set/DIWAN:/app/CAVT_Hard_Set/DIWAN:ro
+      - ./CAVT_Hard_Set/SharedFolders:/app/CAVT_Hard_Set/SharedFolders:ro
     # not published: only the API talks to it
     depends_on:
       db: { condition: service_healthy }
@@ -54,3 +63,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:

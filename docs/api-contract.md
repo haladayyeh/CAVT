@@ -11,11 +11,28 @@ JSON uses camelCase. If you change a shape, update `backend/Cavt.Api/Models/Dtos
 | GET | `/api/auth/demo-users` | anyone | Demo user list for the role switcher |
 | GET | `/api/auth/me` | user | Current user |
 | POST | `/api/chat` | user | `{message, history[]}` → `ChatResponse` |
-| GET | `/api/documents/{id}` | user | Document metadata (404 if not allowed) |
 | GET | `/api/actions?status=pending` | user | Reviewers see all, others see their own |
 | POST | `/api/actions/{id}/approve` | reviewer | `{note?, overridePayload?}` |
 | POST | `/api/actions/{id}/reject` | reviewer | `{note?}` |
-| GET | `/api/audit` | admin | Audit log |
+| POST | `/api/auth/logout` | user | Writes the logout to the audit log (the UI drops the token) |
+| GET | `/api/dashboard` | user | Counts by repository, status, department, follow-ups, approvals, recent documents and activity, all over what the user may see |
+| GET | `/api/documents?q=&source=&department=&status=&level=&docType=&lang=&sort=&page=&pageSize=` | user | Document Explorer: paged `{total, page, pageSize, rows}` |
+| GET | `/api/documents/facets` | user | Filter values with counts, over what the user may see |
+| GET | `/api/documents/{id}` | user | `{document, versions, chunks}` (404 if not allowed, same as missing) |
+| GET | `/api/followups` | user | Follow-up radar |
+| POST | `/api/filing/upload` | staff | multipart `file`, `title?` → suggestion + pending action |
+| GET | `/api/filing/unclassified` · POST `/api/filing/{id}/suggest` · GET `/api/filing/rules` | admin / user | Filing workflow |
+| GET | `/api/audit?user=&action=` · GET `/api/metrics` | admin | Audit log, live response times |
+| GET | `/api/partners` | user | Agreements: partners (Arabic and English names merged, `Data/partner-aliases.json`) with counts, over what the user may see |
+| GET | `/api/partners/trail?name=` | user | Letters and minutes with one partner, oldest first, with an excerpt (empty 404 if none visible) |
+| GET · POST | `/api/admin/users` | admin | List users with last sign-in; create `{username, displayName, role, department?, password}` |
+| PUT | `/api/admin/users/{id}` | admin | `{displayName, role, department?, password?}`. The admin cannot demote themself; one admin must remain |
+| GET | `/api/admin/system` | admin | AI service reachability, index size, pending proposals, sign-ins and questions in 24 h |
+
+Every request re-checks the token's role and department against the `users` table, so a change made by the admin
+(or a removed user) ends the old sessions at once.
+
+Limits: login 10 a minute per client address, chat and upload 30 a minute per user (`RateLimits:*`), answer 429.
 
 ```json
 // ChatResponse

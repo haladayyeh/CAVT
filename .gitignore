@@ -23,3 +23,9 @@ dist/
 .vscode/
 .idea/
 .DS_Store
+
+# Generated test output (re-run against the real stack before submitting)
+loadtest/results.*
+tests/security/results_*.csv
+eval/results.csv
+backend/Cavt.Api/uploads/

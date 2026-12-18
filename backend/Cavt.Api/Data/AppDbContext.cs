@@ -11,8 +11,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<PendingAction> PendingActions => Set<PendingAction>();
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
 
+    // db/init.sql ar_normalize(): same Arabic/English normalization for title search as for full text.
+    [DbFunction("ar_normalize", IsBuiltIn = false)]
+    public static string ArNormalize(string text) => throw new NotSupportedException("SQL only");
+
     protected override void OnModelCreating(ModelBuilder mb)
     {
+        mb.HasDbFunction(typeof(AppDbContext).GetMethod(nameof(ArNormalize))!).HasName("ar_normalize").HasSchema(null);
         mb.Entity<User>().ToTable("users");
         mb.Entity<Document>().ToTable("documents");
         mb.Entity<PendingAction>().ToTable("pending_actions");

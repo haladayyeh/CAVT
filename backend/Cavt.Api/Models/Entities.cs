@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Cavt.Api.Models;
 
 // Tables are created by db/init.sql. These classes only map to them (no EF migrations).
@@ -8,8 +10,8 @@ public class User
     public string Username { get; set; } = "";
     public string DisplayName { get; set; } = "";
     public string PasswordHash { get; set; } = "";
-    public string Role { get; set; } = "";
-    public string? Department { get; set; }
+    public string Role { get; set; } = "";               // admin | manager | employee | student
+    public string? Department { get; set; }              // English key, e.g. "Procurement"
 }
 
 public class Document
@@ -27,13 +29,17 @@ public class Document
     public string? VersionLabel { get; set; }
     public Guid? SupersedesId { get; set; }
     public DateOnly? DocDate { get; set; }
-    public string Classification { get; set; } = "internal";
-    public string[] AllowedRoles { get; set; } = [];
+    public short? ClassificationLevel { get; set; }      // 0 public, 1 internal, 2 confidential, 3 restricted, null = not classified
+    public string Classification { get; set; } = "internal";   // display label only
+    public string[] AllowedRoles { get; set; } = [];           // legacy, not used for access
+    public string? Owner { get; set; }
+    public string[] Tags { get; set; } = [];
+    public string? UploadedBy { get; set; }
     public string? Correspondent { get; set; }
     public string? Direction { get; set; }
     public string? ReplyStatus { get; set; }
     public DateOnly? DueDate { get; set; }
-    public string? FilePath { get; set; }
+    [JsonIgnore] public string? FilePath { get; set; }       // server path: never sent to clients
     public float? OcrConfidence { get; set; }
     public DateTime CreatedAt { get; set; }
 }

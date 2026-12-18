@@ -46,6 +46,22 @@ Files (`ai-service/app/`):
 - `llm.py` Ollama call (`think: false`, temperature 0.1, `keep_alive` 30 min so the model stays loaded).
 - `agent.py` the flow above.
 
+### Relevance gate (no random answers)
+
+Every search returns *something* the user may read, so the agent checks that it is actually about the question
+(`levels.py`, measured on the 31 dummy-set questions):
+
+| Best sentence covers | Answer |
+|---|---|
+| < 0.34 of the question's words (< 0.2 for explain / compare) | uniform "no evidence" answer (same text whether the document is missing or forbidden) |
+| 0.34 to 0.5 | LLM answer, or the list of closest documents when there is no LLM |
+| ≥ 0.5 | the exact sentence (level 1) |
+
+Sentences repeated in two or more documents of the results (letterhead, "synthetic data" notice, signatures)
+are never quoted. Flags (`superseded_source`, ...) describe the **cited** sources only.
+The LLM gets the 3 best passages, each cut to its most relevant sentences (≤ 600 characters), at most 300 tokens out,
+and a 60 s timeout (below the API's 90 s) so a slow model falls back to level 1 instead of an error.
+
 ### Flags added by the AI service
 
 | Flag | Meaning |

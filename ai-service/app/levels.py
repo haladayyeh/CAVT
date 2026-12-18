@@ -22,9 +22,20 @@ _EXPLAIN = re.compile(r"(اشرح|لخص|قارن|ليش|لماذا|اتفقنا
 _NUM = re.compile(r"\d[\d,]*\d|\d")
 _YEAR = re.compile(r"^(19|20)\d\d$")
 
+# Relevance gate, measured on the CAVT dummy set (31 questions, see docs/ai-team.md "Relevance gate").
+# Below MIN_COVERAGE the best sentence is not about the question: answer "no evidence" instead of a random sentence.
+MIN_COVERAGE = 0.34          # any answer at all
+EXPLAIN_MIN_COVERAGE = 0.2   # explain / compare questions are worded loosely; the LLM still says "not found" if needed
+CLEAR_COVERAGE = 0.5         # one sentence is enough (level 1)
+MIN_SENTENCE_WORDS = 3
+
+
+_TRAILING_PUNCT = re.compile(r"[؟?!.,،؛:]+$")
+
 
 def terms(question: str) -> list[str]:
-    return [w for w in expand(question).split() if w not in STOP and len(w) > 1]
+    words = (_TRAILING_PUNCT.sub("", w) for w in expand(question).split())   # "الصباحي؟" -> "الصباحي"
+    return [w for w in words if w not in STOP and len(w) > 1]
 
 
 def split_sentences(text: str) -> list[str]:
@@ -39,12 +50,29 @@ def _coverage(q_terms: list[str], sentence: str) -> float:
     return hits / len(q_terms)
 
 
-def best_sentences(question: str, hits: list[dict], k: int = 2) -> list[dict]:
-    """Best sentences across the passages. Each: {coverage, sentence, hit_index}. Sorted best first."""
+def boilerplate(hits: list[dict]) -> set[str]:
+    """Sentences repeated in two or more different documents of the results (letterhead, "synthetic data" notice,
+    signature lines...). They never answer a question, so they are never shown as an answer."""
+    seen: dict[str, set[str]] = {}
+    for h in hits:
+        for s in split_sentences(h.get("text", "")):
+            seen.setdefault(normalize(s), set()).add(h.get("documentId"))
+    return {s for s, docs in seen.items() if len(docs) > 1}
+
+
+def candidate_sentences(hit: dict, skip: set[str]) -> list[str]:
+    return [s for s in split_sentences(hit.get("text", ""))
+            if len(s.split()) >= MIN_SENTENCE_WORDS and normalize(s) not in skip]
+
+
+def best_sentences(question: str, hits: list[dict], k: int = 2, skip: set[str] | None = None) -> list[dict]:
+    """Best sentences across the passages. Each: {coverage, sentence, hit_index}. Sorted best first.
+    Boilerplate (see boilerplate()) is skipped; pass skip= when scoring a subset of the results."""
     q = terms(question)
+    skip = boilerplate(hits) if skip is None else skip
     scored = []
     for i, h in enumerate(hits):
-        for s in split_sentences(h.get("text", "")):
+        for s in candidate_sentences(h, skip):
             scored.append({"coverage": _coverage(q, s), "sentence": s, "hit_index": i})
     scored.sort(key=lambda x: (x["coverage"], -x["hit_index"]), reverse=True)
     return scored[:k]
@@ -58,11 +86,12 @@ def detect_conflict(question: str, hits: list[dict]) -> list[int] | None:
     """Two different non-superseded documents whose best sentences talk about the question
     but give different numbers -> conflict. Returns the two hit indexes, or None."""
     q = terms(question)
+    skip = boilerplate(hits)
     per_doc: dict[str, tuple[float, set[str], int]] = {}
     for i, h in enumerate(hits[:6]):
         if h.get("status") in ("superseded", "draft"):
             continue
-        for s in split_sentences(h.get("text", "")):
+        for s in candidate_sentences(h, skip):
             cov, nums = _coverage(q, s), _numbers(s)
             if cov >= 0.34 and nums:
                 doc = h["documentId"]
@@ -85,9 +114,14 @@ def choose_level(question: str, hits: list[dict], llm_available: bool) -> tuple[
         return 0, "documents"
     if not hits:
         return 0, "no_evidence"
-    if llm_available and (_EXPLAIN.search(q) or detect_conflict(question, hits)):
-        return 2, "needs_synthesis"
     best = best_sentences(question, hits, k=1)
-    if best and best[0]["coverage"] >= 0.5:
+    coverage = best[0]["coverage"] if best else 0.0
+    explain = bool(_EXPLAIN.search(q))
+    if coverage < (EXPLAIN_MIN_COVERAGE if explain else MIN_COVERAGE):
+        return 0, "no_evidence"                      # nothing in the results is about the question
+    if llm_available and (explain or detect_conflict(question, hits)):
+        return 2, "needs_synthesis"
+    if coverage >= CLEAR_COVERAGE:
         return 1, "clear_sentence"
-    return (2, "weak_match") if llm_available else (1, "weak_match")
+    # related, but no single sentence answers it: the LLM writes it, or (no LLM) the closest documents are listed
+    return (2, "weak_match") if llm_available else (0, "weak_match")

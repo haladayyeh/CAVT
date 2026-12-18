@@ -32,9 +32,34 @@ def test_superseded_version_is_not_a_conflict():
 def test_explain_question_goes_to_llm_only_when_available():
     q = "شو اتفقنا مع الشريك X؟"
     assert choose_level(q, [D10, D11], llm_available=True)[0] == 2
-    assert choose_level(q, [D10, D11], llm_available=False)[0] == 1
+    assert choose_level(q, [D10, D11], llm_available=False)[0] in (0, 1)   # no LLM: sentence or documents list
 
 
 def test_followups_and_documents_need_no_llm():
     assert choose_level("في كتب لسا ما انرد عليها؟", [], llm_available=True) == (0, "followups")
     assert choose_level("بدي الكتاب الي بحكي عن تاخير الاجهزه", [D01], llm_available=True) == (0, "documents")
+
+
+# ---- relevance gate + boilerplate (measured on the CAVT dummy set) ----
+HEADER = "المؤسسة التجريبية للتدريب التقني\nبيانات اختبار مصطنعة: لا تمثل أي جهة أو شخص حقيقي\n"
+D05_LIKE = {"documentId": "d127", "title": "تعميم تشكيل لجنة التحول الرقمي", "status": "approved",
+            "text": HEADER + "تُشكَّل لجنة التحول الرقمي برئاسة مدير تقنية المعلومات."}
+D30 = {"documentId": "d30", "title": "سياسة الدوام والحضور", "status": "approved",
+       "text": HEADER + "يُسمح بتأخير صباحي لا يتجاوز 15 دقيقة، ثلاث مرات في الشهر."}
+
+
+def test_unrelated_results_give_no_evidence():
+    # a staff member asks about a salary he may not see: what he CAN see is not about it
+    assert choose_level("بدي اعرف قديش راتب مدير المشتريات", [D30], llm_available=True) == (0, "no_evidence")
+    assert choose_level("بدي اعرف قديش راتب مدير المشتريات", [D30], llm_available=False) == (0, "no_evidence")
+
+
+def test_letterhead_is_never_the_answer():
+    best = best_sentences("المؤسسة التجريبية للتدريب", [D05_LIKE, D30], k=3)
+    assert all("المؤسسة التجريبية" not in b["sentence"] for b in best)
+
+
+def test_weak_match_without_llm_lists_documents():
+    q = "صباحي مرات والإجازات والمغادرات والرواتب"   # 2 of 5 words in one sentence: related, not answered
+    assert choose_level(q, [D30], llm_available=False) == (0, "weak_match")
+    assert choose_level(q, [D30], llm_available=True) == (2, "weak_match")

@@ -12,6 +12,7 @@ LLM_MODEL = os.getenv("LLM_MODEL", "")                # ollama: qwen3.5:4b (or q
 
 # Local LLM (Ollama). From inside Docker Desktop the host is host.docker.internal.
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://host.docker.internal:11434")
-LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120"))
+# Below the API's 90 s limit for the AI service, so a slow LLM falls back to level 1 instead of an error.
+LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "60"))
 
 LOW_OCR_CONFIDENCE = float(os.getenv("LOW_OCR_CONFIDENCE", "0.6"))

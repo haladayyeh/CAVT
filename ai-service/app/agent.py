@@ -49,7 +49,25 @@ def _cite(h: dict) -> Citation:
                     page=h.get("page"), snippet=(h.get("text") or "")[:200], status=h.get("status"))
 
 
+LLM_SOURCES = 3          # passages sent to the LLM (CPU: every extra passage costs seconds of reading)
+LLM_SOURCE_CHARS = 600   # per passage: its most relevant sentences, in their original order
+
+
+def _excerpt(question: str, hit: dict, skip: set[str]) -> str:
+    """The passage's most relevant sentences (in document order) within LLM_SOURCE_CHARS. Boilerplate removed."""
+    sents = levels.candidate_sentences(hit, skip)
+    q = levels.terms(question)
+    ranked = sorted(range(len(sents)), key=lambda i: levels._coverage(q, sents[i]), reverse=True)
+    keep, size = set(), 0
+    for i in ranked:
+        if size + len(sents[i]) > LLM_SOURCE_CHARS and keep:
+            break
+        keep.add(i); size += len(sents[i]) + 1
+    return " ".join(sents[i] for i in sorted(keep)) or (hit.get("text") or "")[:LLM_SOURCE_CHARS]
+
+
 def _flags(hits: list[dict]) -> set[str]:
+    """Flags about the sources actually CITED in the answer (not every search result)."""
     flags: set[str] = set()
     if any(h.get("status") in ("superseded", "draft") for h in hits):
         flags.add("superseded_source")
@@ -85,13 +103,13 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
         flags = {"uncertain_status"} if any(f.get("certainty") == "uncertain_status" for f in followups) else set()
         return ChatResponse(answer="\n".join(lines), citations=cites, flags=sorted(flags))
 
-    if not hits:
+    # nothing found, or nothing found is about the question: one uniform answer, whatever the reason
+    # (same text whether the document does not exist or the user may not see it: no title, no count, no hint)
+    if not hits or reason == "no_evidence":
         return ChatResponse(answer=_t("no_evidence", ar), flags=["no_evidence"])
 
-    flags = _flags(hits)
     conflict = levels.detect_conflict(req.message, hits)
-    if conflict:
-        flags.add("conflict")
+    skip = levels.boilerplate(hits)
 
     # ---- level 0: list of documents ----
     if level == 0:
@@ -106,9 +124,10 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
 
     # ---- level 2: written answer by the LLM, checked ----
     if level == 2:
-        top = hits[:5]
-        sources = [f"{h['title']} (status: {h.get('status')}, date: {h.get('docDate')}, page: {h.get('page')})\n{h['text']}"
-                   for h in top]
+        top = hits[:LLM_SOURCES]
+        excerpts = [_excerpt(req.message, h, skip) for h in top]
+        sources = [f"{h['title']} (status: {h.get('status')}, date: {h.get('docDate')}, page: {h.get('page')})\n{x}"
+                   for h, x in zip(top, excerpts)]
         messages = [*({"role": t.role, "content": t.content} for t in req.history),
                     {"role": "user", "content": "Sources:\n" + "\n\n".join(f"[{i}] {s}" for i, s in enumerate(sources, 1))
                      + f"\n\nQuestion: {req.message}"}]
@@ -117,19 +136,21 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
         except Exception:                      # LLM down or too slow: fall back to level 1, never fail the user
             answer = None
         if answer:
-            check = grounding.check(answer, [h["text"] for h in top])
+            check = grounding.check(answer, excerpts)
+            used = [top[n - 1] for n in check["cited"] if 1 <= n <= len(top)] or top
+            flags = _flags(used)
+            if conflict:
+                flags.add("conflict")
             if not check["ok"]:
                 answer += "\n\n" + _t("unverified", ar)
                 flags.add("unverified_numbers")
-            used = [top[n - 1] for n in check["cited"] if 1 <= n <= len(top)] or top[:3]
             return ChatResponse(answer=answer, citations=[_cite(h) for h in used], flags=sorted(flags))
 
     # ---- level 1: the exact sentence from the source (no LLM) ----
-    picks = levels.best_sentences(req.message, hits, k=2 if conflict else 1)
+    picks = levels.best_sentences(req.message, hits, k=1, skip=skip)
     if conflict:   # show both sides of the conflict, each with its own source
-        picks = [p for p in levels.best_sentences(req.message, [hits[conflict[0]]], 1)] + \
-                [{**p, "hit_index": conflict[1]} for p in levels.best_sentences(req.message, [hits[conflict[1]]], 1)]
-        picks[0]["hit_index"] = conflict[0]
+        picks = [{**p, "hit_index": c} for c in conflict
+                 for p in levels.best_sentences(req.message, [hits[c]], 1, skip=skip)]
     used, parts = [], []
     for p in picks:
         h = hits[p["hit_index"]]
@@ -137,4 +158,7 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
         parts.append(f"«{p['sentence']}» [{len(used)}]")
         if h.get("status") in ("superseded", "draft"):
             parts.append(_t("superseded", ar, s=h["status"]))
+    flags = _flags(used)
+    if conflict:
+        flags.add("conflict")
     return ChatResponse(answer="\n".join(parts), citations=[_cite(h) for h in used], flags=sorted(flags))

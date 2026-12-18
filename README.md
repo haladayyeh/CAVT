@@ -24,8 +24,8 @@ the extractive levels only. After a schema change, reset the database once with 
 
 | Folder | What |
 |---|---|
-| `frontend/` | React + Vite UI: overview, assistant, document explorer, follow-ups, filing, approvals, audit |
-| `backend/Cavt.Api/` | ASP.NET Core 10 API: auth, access policy, hybrid search, filing, approvals, audit |
+| `frontend/` | React + Vite UI: overview, assistant, document explorer, agreements, follow-ups, filing, approvals, audit, administration |
+| `backend/Cavt.Api/` | ASP.NET Core 10 API: auth, access policy, hybrid search, partners, filing, approvals, users, audit |
 | `ai-service/` | Python AI service: agent, local LLM, grounding, ingestion and OCR |
 | `db/init.sql` | PostgreSQL + pgvector schema |
 | `CAVT_Dummy_Dataset/`, `CAVT_Hard_Set/` | Synthetic test data with answer keys (never ingested) |
@@ -34,7 +34,7 @@ the extractive levels only. After a schema change, reset the database once with 
 ## Tests
 
 ```
-python tests/security/check_access.py --internal-key <INTERNAL_KEY>   # T3: every user x every document
+python tests/security/check_access.py --internal-key <INTERNAL_KEY>   # T3: every user x every document, explorer, agreements
 python eval/run_eval.py eval/questions_cavt.jsonl                      # T1, T2: answers, citations, leaks
 python loadtest/run.py                                                 # T6: 3 concurrent users
 cd ai-service && pytest -q                                             # AI unit tests

@@ -28,6 +28,60 @@ public class DocumentIndex(AppDbContext db, AiClient ai)
         return list;
     }
 
+    // The opening text of each document (its first chunk), cut to maxChars. Callers pass only ids they may read.
+    public async Task<Dictionary<Guid, string>> ExcerptsAsync(Guid[] ids, int maxChars)
+    {
+        var result = new Dictionary<Guid, string>();
+        if (ids.Length == 0) return result;
+        var conn = await OpenAsync();
+        await using var cmd = new NpgsqlCommand("""
+            SELECT DISTINCT ON (document_id) document_id, text FROM chunks
+            WHERE document_id = ANY(@ids) ORDER BY document_id, chunk_index
+            """, conn);
+        cmd.Parameters.AddWithValue("ids", ids);
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+        {
+            var text = System.Text.RegularExpressions.Regex.Replace(CutFooter(Body(r.GetString(1))), @"\s+", " ").Trim();
+            result[r.GetGuid(0)] = text.Length > maxChars ? text[..maxChars].TrimEnd() + "…" : text;
+        }
+        return result;
+    }
+
+    // Letters open with a letterhead and a subject line; the excerpt starts with what the letter says.
+    static string Body(string text)
+    {
+        foreach (var marker in new[] { "الموضوع:", "Subject:" })
+        {
+            var i = text.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (i < 0) continue;
+            var eol = text.IndexOf('\n', i);
+            if (eol > 0 && eol + 1 < text.Length) return text[(eol + 1)..];
+        }
+        return text;
+    }
+
+    // Where the letter body ends: the signature footer and the reference table that follows it.
+    static string CutFooter(string text)
+    {
+        foreach (var marker in new[] { "— وثيقة مصطنعة", "— Synthetic", "(توقيع)", "(Signature" })
+        {
+            var i = text.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (i > 40) text = text[..i];
+        }
+        return text;
+    }
+
+    // Index health for the admin page.
+    public async Task<(long Chunks, long Embedded)> ChunkStatsAsync()
+    {
+        var conn = await OpenAsync();
+        await using var cmd = new NpgsqlCommand("SELECT count(*), count(embedding) FROM chunks", conn);
+        await using var r = await cmd.ExecuteReaderAsync();
+        await r.ReadAsync();
+        return (r.GetInt64(0), r.GetInt64(1));
+    }
+
     public async Task<string> TextAsync(Guid documentId) =>
         string.Join("\n", (await ChunksAsync(documentId, 50)).Select(c => c.Text));
 

@@ -29,8 +29,9 @@ from .pipeline import process_file
 OCR_DPI = 300
 OCR_CACHE = Path(__file__).resolve().parents[1] / ".ocr_cache"
 DOC_COLUMNS = ["id", "source", "external_ref", "title", "lang", "department", "folder_path", "doc_type",
-               "status", "version_group", "version_label", "supersedes_id", "doc_date", "classification",
-               "allowed_roles", "correspondent", "direction", "reply_status", "due_date", "file_path"]
+               "status", "version_group", "version_label", "supersedes_id", "doc_date", "classification_level",
+               "classification", "allowed_roles", "owner", "tags", "uploaded_by", "correspondent", "direction",
+               "reply_status", "due_date", "file_path"]
 
 
 def read_record(rec: dict, base: Path) -> tuple[list[dict], list[dict]]:
@@ -118,9 +119,17 @@ def main(jsonl: str, dry_run: bool = False):
             suggested += payload is not None
             if not dry_run:
                 vectors = embeddings.embed([c["text"] for c in chunks]) if chunks else []
-                save(conn, rec, pages, chunks, vectors)
-                if payload:
-                    save_filing(conn, rec["id"], payload)
+                try:
+                    # a savepoint per record: a record the database refuses (e.g. a newer version whose
+                    # older version failed to read) is skipped, and the records already saved stay
+                    with conn.transaction():
+                        save(conn, rec, pages, chunks, vectors)
+                        if payload:
+                            save_filing(conn, rec["id"], payload)
+                except psycopg.Error as error:
+                    failed += 1
+                    print(f"FAIL {rec['title']}: {type(error).__name__}: {str(error).splitlines()[0]}")
+                    continue
             print(f"{'dry' if dry_run else 'ok '}  {rec['title']}  {describe(rec, chunks, pages, payload)}")
     if dry_run:
         print(f"dry run: {len(records) - failed} read, {suggested} filing suggestion(s), nothing written")

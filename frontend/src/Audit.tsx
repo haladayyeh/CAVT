@@ -50,7 +50,7 @@ export function Audit({ session }: { session: Session }) {
             <tbody>
               {rows.map(r => (
                 <tr key={r.id} className="border-t align-top">
-                  <td className="whitespace-nowrap p-1 tabular-nums">{new Date(r.at).toLocaleString()}</td>
+                  <td className="whitespace-nowrap p-1 tabular-nums">{new Date(r.at).toLocaleString('en-GB')}</td>
                   <td className="p-1">{r.username}</td>
                   <td className="p-1 font-medium">{r.action}</td>
                   <td dir="auto" className="max-w-xl truncate p-1 font-mono text-slate-500" title={r.details}>{r.details}</td>

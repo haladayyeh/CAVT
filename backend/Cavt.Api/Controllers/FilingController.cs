@@ -5,6 +5,7 @@ using Cavt.Api.Security;
 using Cavt.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cavt.Api.Controllers;
@@ -24,6 +25,7 @@ public class FilingController(AppDbContext db, DocumentIndex index, FilingServic
     public record UploadForm(IFormFile File, string? Title);
 
     [HttpPost("upload")]
+    [EnableRateLimiting("ai")]
     [RequestSizeLimit(MaxBytes + 64 * 1024)]
     public async Task<IActionResult> Upload([FromForm] UploadForm form)
     {

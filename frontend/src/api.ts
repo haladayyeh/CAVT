@@ -40,6 +40,36 @@ export class ApiError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status }
 }
 
+export type DocRow = {
+  id: string; title: string; source: string; department?: string; status: string; classificationLevel?: number | null
+  versionLabel?: string; docDate?: string; docType?: string; lang?: string; externalRef?: string; correspondent?: string
+  ocrConfidence?: number | null; hasVersions: boolean
+}
+export type DocPage = { total: number; page: number; pageSize: number; rows: DocRow[] }
+export type KeyCount = { key: string; count: number }
+export type Facets = { sources: KeyCount[]; departments: KeyCount[]; statuses: KeyCount[]; docTypes: KeyCount[]; languages: KeyCount[]; levels: { key: number | null; count: number }[] }
+export type Dashboard = {
+  totals: { documents: number; diwan: number; folders: number; uploads: number; approved: number; drafts: number; superseded: number; unconfirmed: number; lowOcr: number }
+  byDepartment: KeyCount[]
+  followups: { total: number; confirmed: number; overdue: number }
+  approvals: { toReview: number; mine: number }
+  recentDocuments: { id: string; title: string; source: string; department?: string; status: string; docDate?: string; versionLabel?: string }[]
+  recentActivity: { at: string; username: string; action: string }[]
+}
+export type DocQuery = { q?: string; source?: string; department?: string; status?: string; level?: string; docType?: string; lang?: string; sort?: string; page?: number; pageSize?: number }
+
+// Called when the API answers 401 to a signed-in request (token expired or revoked): the app returns to login.
+let onUnauthorized: () => void = () => {}
+export const setUnauthorizedHandler = (f: () => void) => { onUnauthorized = f }
+
+// Seconds left before a JWT expires (from its "exp" claim); the server still checks the signature and expiry itself.
+export function tokenSecondsLeft(token: string): number {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    return payload.exp - Date.now() / 1000
+  } catch { return 0 }
+}
+
 async function call<T>(path: string, token?: string, body?: unknown, form?: FormData): Promise<T & { _ms?: number }> {
   const res = await fetch(BASE + path, {
     method: body === undefined && !form ? 'GET' : 'POST',
@@ -49,11 +79,14 @@ async function call<T>(path: string, token?: string, body?: unknown, form?: Form
     },
     body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
   })
+  if (res.status === 401 && token) onUnauthorized()
+  if (res.status === 429) throw new ApiError(429, 'rate_limited')
   if (!res.ok) {
     let msg = `${res.status} ${res.statusText}`
     try { const j = await res.json(); if (j?.error) msg = j.error } catch { /* empty body */ }
     throw new ApiError(res.status, msg)
   }
+  if (res.status === 204) return undefined as unknown as T & { _ms?: number }
   const data = await res.json()
   const ms = res.headers.get('X-Response-Time-Ms')
   if (ms && data && typeof data === 'object' && !Array.isArray(data)) data._ms = Number(ms)
@@ -63,6 +96,14 @@ async function call<T>(path: string, token?: string, body?: unknown, form?: Form
 export const api = {
   demoUsers: () => call<DemoUser[]>('/api/auth/demo-users'),
   login: (username: string, password: string) => call<Session>('/api/auth/login', undefined, { username, password }),
+  logout: (s: Session) => call<void>('/api/auth/logout', s.token, {}),
+  dashboard: (s: Session) => call<Dashboard>('/api/dashboard', s.token),
+  documents: (s: Session, q: DocQuery) => {
+    const p = new URLSearchParams()
+    Object.entries(q).forEach(([k, v]) => { if (v !== undefined && v !== '') p.set(k, String(v)) })
+    return call<DocPage>(`/api/documents?${p}`, s.token)
+  },
+  facets: (s: Session) => call<Facets>('/api/documents/facets', s.token),
   chat: (s: Session, message: string, history: ChatTurn[]) => call<ChatResponse>('/api/chat', s.token, { message, history }),
   document: (s: Session, id: string) => call<DocDetail>(`/api/documents/${id}`, s.token),
   followups: (s: Session) => call<Followup[]>('/api/followups', s.token),

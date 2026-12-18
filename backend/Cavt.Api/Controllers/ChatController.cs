@@ -4,6 +4,7 @@ using Cavt.Api.Security;
 using Cavt.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cavt.Api.Controllers;
@@ -14,6 +15,7 @@ namespace Cavt.Api.Controllers;
 public class ChatController(AiClient ai, AppDbContext db, AuditService audit) : ControllerBase
 {
     [HttpPost]
+    [EnableRateLimiting("ai")]
     public async Task<ActionResult<ChatResponse>> Ask(ChatRequest req)
     {
         var started = DateTime.UtcNow;

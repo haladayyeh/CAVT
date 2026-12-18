@@ -3,6 +3,7 @@
 
 Runs ingest.ingest without Postgres or an embedding model: psycopg and app.* are faked.
 """
+import contextlib
 import importlib
 import json
 import sys
@@ -26,6 +27,10 @@ class FakeConnection:
 
     def execute(self, sql, values):
         self.calls.append((sql, values))
+
+    @contextlib.contextmanager
+    def transaction(self):
+        yield self
 
     def rows(self, start):
         return [values for sql, values in self.calls if sql.startswith(start)]

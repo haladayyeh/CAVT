@@ -109,6 +109,8 @@ def test_secret_folder_is_blocked(dataset, capsys):
 # ---- eval/eval_retrieval_smoke.py ----
 
 def load_smoke():
+    if not SMOKE_SCRIPT.exists():  # inside the ai container only ai-service/ is copied
+        pytest.skip("eval/eval_retrieval_smoke.py is outside this folder")
     spec = importlib.util.spec_from_file_location("eval_retrieval_smoke", SMOKE_SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

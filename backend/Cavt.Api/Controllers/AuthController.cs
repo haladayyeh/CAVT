@@ -28,7 +28,7 @@ public class AuthController(AppDbContext db, JwtService jwt, AuditService audit)
     // Demo only: lets the UI show a "switch user" list so judges can test permissions quickly.
     [HttpGet("demo-users")]
     public async Task<IActionResult> DemoUsers() =>
-        Ok(await db.Users.OrderBy(u => u.Id).Select(u => new { u.Username, u.DisplayName, u.Role }).ToListAsync());
+        Ok(await db.Users.OrderBy(u => u.Id).Select(u => new { u.Username, u.DisplayName, u.Role, u.Department }).ToListAsync());
 
     [Authorize]
     [HttpGet("me")]

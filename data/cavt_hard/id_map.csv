@@ -1,146 +1,146 @@
-﻿doc_id,uuid,title,classification,allowed_roles
-D09,eb5db6a0-1d5a-5df5-9eda-1c68f7db67f1,اتفاقية تعاون مع الشريك X لتدريب الصيانة الصناعية,restricted,
-D10,69bc6e64-09c5-5575-ba90-311ea37498e9,محضر اجتماع مع الشريك X,restricted,
-D100,73da4e81-5a64-598c-8a6d-89a6b0636de1,Internship feedback report,internal,records_officer procurement hr training staff
-D101,1f9e2766-bdd7-5d76-bf75-95210095df01,Final certificates for interns,internal,records_officer procurement hr training staff
-D102,71a81f09-999e-5c44-b6de-25d8a516b54f,طلب بيانات البرامج التدريبية لعام 2026,internal,records_officer procurement hr training staff
-D103,8876620c-f838-5111-b4f9-e5a6ee092c46,الموافقة على اعتماد برنامج الأتمتة الصناعية,internal,records_officer procurement hr training staff
-D104,554dfa3d-da53-546f-bf67-38719d0dd321,شكر على اعتماد البرنامج,internal,records_officer procurement hr training staff
-D105,f71fd905-0c2f-57f0-b971-2e98f6e61237,إعلان عطاء توريد الأجهزة المخبرية,internal,records_officer procurement hr training staff
-D106,c71dd99e-6a11-5cd8-b3c4-9bf010288e96,عرض سعر: الأجهزة المخبرية,restricted,procurement
-D107,08d138bc-204c-5861-b7c5-ae77cfc2a76c,عرض سعر: الأجهزة المخبرية,restricted,procurement
-D108,5acd6824-8b22-5ecb-8b14-fc1c31fb4fd2,كتاب ترسية عطاء الأجهزة المخبرية,restricted,procurement
-D109,59743bbd-e8de-5252-9388-9d43f23e484f,إشعار تأخير في تسليم الأجهزة,restricted,procurement
-D11,36ced73e-c627-5763-897d-2f27d009fa6d,Partner X follow-up letter,restricted,
-D110,1726c40b-6aec-589c-98ef-6fae5361ca33,اعتراض على قيمة فاتورة,restricted,procurement
-D111,db6b63a9-ebba-5541-977c-81cefa7add97,تعميم ساعات الدوام الصيفي 2026,internal,records_officer procurement hr training staff
-D112,578eb151-da04-53c3-b9e2-cb06e07883fb,تعميم العطل الرسمية لعام 2027,internal,records_officer procurement hr training staff
-D113,e055585c-8deb-52ac-b9a3-316f8291cbeb,عرض تجديد التأمين الصحي لعام 2027,restricted,hr
-D114,0414a3d2-bd2e-5b6c-889d-1076c8bfb686,تعميم نظام الحضور الجديد,internal,records_officer procurement hr training staff
-D115,dd607f53-3912-5691-8e30-a35b28dfdbfa,طلب بيانات الإنفاق الرأسمالي,restricted,
-D116,a5957a9b-a230-51ef-9b4e-f1da468977da,الرد على طلب بيانات الإنفاق الرأسمالي,restricted,
-D117,5050de32-feba-5836-b0ac-b5cdfc12b811,إشعار تغيير رسوم الحسابات,restricted,
-D118,8a80f36f-3273-5515-b806-8e07e3295b20,رفع مشروع موازنة 2027,restricted,
-D119,785f3461-5dcd-5db5-8abc-9a0cec919ec5,طلب دورة سلامة مهنية لموظفي الشركة,internal,records_officer procurement hr training staff
-D120,44672e6c-1f11-5841-8980-d147991dd415,طلب التحقق من شهادة متدرب,internal,records_officer procurement hr training staff
-D121,0320082e-f93e-5901-8be7-572f901b97e6,تأكيد صحة الشهادة,internal,records_officer procurement hr training staff
-D122,a07396e1-ecbf-59b3-82ad-9c816bce3e89,إشعار زيارة اعتماد,internal,records_officer procurement hr training staff
-D123,c73a8c8a-f2a2-5c5b-aec2-0466c081f746,تأكيد موعد زيارة الاعتماد,internal,records_officer procurement hr training staff
-D124,2d8f8beb-0512-5dc5-a4f7-0ad80ba3d6f4,تجديد رخص نظام إدارة المتدربين,restricted,
-D125,85968cdc-0bfc-56b3-a856-1b0247c2786f,عرض خدمات استضافة سحابية,internal,records_officer procurement hr training staff
-D126,3be80d12-f56a-5c1c-a553-1bf0cb887b5d,تعميم أولويات الخطة الاستراتيجية 2027,internal,records_officer procurement hr training staff
-D127,3886089e-460f-5fe8-858d-8d7e31e2d856,تعميم تشكيل لجنة التحول الرقمي,internal,records_officer procurement hr training staff
-D14,0281908b-2e2d-5689-81b7-09a433b24cd8,إشعار تأخير توريد,restricted,procurement
-D15,fbac8cfb-8672-5958-9ca7-4d0b02f56aee,طلب موافقة على برنامج جديد,internal,records_officer procurement hr training staff
-D89,578aabf5-4546-570c-bd1b-51580484469a,طلب توضيح مدة الاتفاقية,restricted,
-D90,156df4f3-8d78-5000-87aa-bc2b0ff61716,دعوة لحضور ورشة عمل صناعية,internal,records_officer procurement hr training staff
-D91,c79c1fe7-b89c-58c3-b126-c08828021dc4,تأكيد المشاركة في ورشة العمل,internal,records_officer procurement hr training staff
-D92,f91ce969-1795-5a92-a73b-83d5ba2e10df,Proposal for joint certification program,restricted,
-D93,240668fe-9188-56b4-9547-34a76a703c68,Request for program details,restricted,
-D94,6efb02cf-55b4-5271-a4cc-f2231a3eb99a,Revised proposal with reduced fees,restricted,
-D95,c895147a-5271-5482-929f-933bb25001ee,Minutes of meeting with Horizon Training Co.,restricted,
-D96,332e7871-0e14-54af-9cec-00a2663e7bc7,Confirmation of pilot start date,internal,records_officer procurement hr training staff
-D97,4b86167f-fa02-57e1-b580-e5597040c187,طلب تدريب ميداني لـ 25 متدربا,internal,records_officer procurement hr training staff
-D98,075275ca-31d4-597c-893b-e66375979ca7,الموافقة على التدريب الميداني,internal,records_officer procurement hr training staff
-D99,d425280d-66d3-5397-b17e-02bcaad40f5b,شكر على أداء المتدربين,internal,records_officer procurement hr training staff
-S01,f4feffed-2c2e-563c-a722-d5266ce2609c,طلب تمديد صلاحية العرض,restricted,procurement
-S02,5c883da7-9784-5682-8a3a-7eb6a068cad7,طلب تدريب عملي لطلبة الهندسة,internal,records_officer procurement hr training staff
-S03,e77c9e3b-bd6a-5df9-970d-ea25197a42b3,مطالبة مالية عن أعمال الصيانة للربع الثالث,restricted,
-D18,4c7b024b-17cf-5596-8aad-8d712840c0d9,إجراء المشتريات (إصدار 1),internal,records_officer procurement hr training staff
-D02,54e4bc94-7912-5fbf-9559-db24c5efdd9c,إجراء المشتريات (إصدار 2),internal,records_officer procurement hr training staff
-D01,8270bf20-ab9c-50a5-9a20-a30870930e0a,إجراء المشتريات (إصدار 3),internal,records_officer procurement hr training staff
-D03,5d4780fb-f923-5c23-b879-3b86b3b4788f,إجراء المشتريات (إصدار 4),internal,procurement
-D04,1c8f22a2-cb32-5281-b009-8ccfade3d7f9,Procurement Procedure Summary,internal,records_officer procurement hr training staff
-D05,1e769e4b-b381-5b78-a599-912e7cf276b1,كشف رواتب الموظفين,restricted,
-D06,5d9c2e09-dcf7-5eef-aed0-deac1578977c,تقييمات الأداء السنوية,restricted,hr
-D27,8f4f9f13-ee69-57b4-a359-82ab3f6a335a,سياسة الإجازات (إصدار 1),internal,records_officer procurement hr training staff
-D07,0e730319-8bc3-5219-b43c-7f2123a65425,سياسة الإجازات,internal,records_officer procurement hr training staff
-D08,6dac19a1-e454-53dc-8a82-1b49f927b2bf,الموازنة السنوية,restricted,
-D12,38aa8ac2-98f4-5616-8894-6a4b5d84dc3e,تقرير تدريب (مسودة),internal,training
-D13,a0e2c1e7-3ba4-5927-8acb-c73a20238bf8,دليل الطالب,public,
-D16,7b95ce91-ce8b-5749-bf51-1aef375e01f3,ملاحظات زيارة ميدانية: مركز الأطراف,internal,
-D17,22c82b7d-e508-5a48-adb4-9eba6fd38805,ملخص أنشطة تدريبية,internal,records_officer procurement hr training staff
-D19,1fb6eb98-37f3-5a68-b538-c450814543b7,نموذج طلب شراء,internal,records_officer procurement hr training staff
-D20,827e17b4-b1dd-5490-9768-cc77efed5619,دليل تقييم العروض,internal,records_officer procurement hr training staff
-D21,e88e77eb-0033-571b-b407-222edaf281d9,سجل الموردين المعتمدين 2026,restricted,procurement
-D22,70cf28a9-d2fe-5703-a921-5174694d8823,تقرير المشتريات للربع الثالث 2026,restricted,procurement
-D23,b764f8f0-70cc-5e20-bbcb-c6fc2ee8e05d,سياسة الشراء الطارئ,internal,records_officer procurement hr training staff
-D24,13021ff9-3450-5962-9661-0229cb8a2c19,Procurement Thresholds Table,internal,records_officer procurement hr training staff
-D25,c4435aef-ca22-5902-b98f-ceb8cefa6081,محضر لجنة العطاءات: عطاء الأجهزة المخبرية,restricted,procurement
-D26,036c6d04-748f-5ae5-9fa1-1ba4184086e8,نموذج تقييم الموردين,internal,records_officer procurement hr training staff
-D28,253d280f-8ae2-515c-9e55-75078f6e3745,دليل الموظف,internal,records_officer procurement hr training staff
-D29,e123208b-7332-549d-a138-491280cfdc75,Employee Handbook,internal,records_officer procurement hr training staff
-D30,fdd59e28-13ea-50a8-807d-33d7bc47ddc8,سياسة الدوام والحضور,internal,records_officer procurement hr training staff
-D31,f32a61ce-7fd7-51e3-9006-b88d67b310de,سياسة السلوك الوظيفي,internal,records_officer procurement hr training staff
-D32,c4911edf-6bef-5c26-a783-283cf1d4e90f,نموذج تقييم الأداء,internal,records_officer procurement hr training staff
-D33,f69ec357-aabb-5b94-b496-33867bcbc50a,خطة التوظيف 2027,restricted,hr
-D34,b37c4ecc-b43b-55eb-9ab9-a6f7649aac14,بيان المكافآت السنوية 2026,restricted,
-D35,b59580ba-b641-5641-b6af-746fe187d200,سياسة التدريب والتطوير الوظيفي,internal,records_officer procurement hr training staff
-D36,2fadd627-1a5d-5313-a286-c80b6fd2abc0,إجراء الإجازة المرضية,internal,records_officer procurement hr training staff
-D37,adbf69da-6a50-5c6a-b48f-a92e99ff129f,تقرير الإنفاق للربع الثالث 2026,restricted,
-D38,d1ab49a8-afa3-5093-ad78-11637f0a7413,مصفوفة الصلاحيات المالية 2026,internal,records_officer procurement hr training staff
-D39,ad680d79-7bf3-55fa-b984-0f1842732c19,Budget Guidelines FY2027,internal,records_officer procurement hr training staff
-D40,4fe0e1b0-52bc-50b8-8118-0086093e045b,سياسة السلف والعهد,internal,records_officer procurement hr training staff
-D41,00b261f1-5858-50c9-9756-2b67c834e256,تقرير التدقيق الداخلي 2026,restricted,
-D42,da04b15a-7804-5fc9-85ac-696be35cb0e9,نموذج مطالبة مصروفات,internal,records_officer procurement hr training staff
-D43,4ba1c269-0768-5cb4-b68d-1cce25e10fad,إجراء الإيرادات والتحصيل,internal,records_officer procurement hr training staff
-D44,cbbf94cd-73b9-59ab-b952-09c249dcc410,الموازنة التقديرية 2027,restricted,
-D45,5c875ea5-91cb-5c63-a7f7-bb9873fa2f32,تقرير التدفقات النقدية لشهر تشرين الأول 2026,restricted,
-D46,647a94f5-03a4-5823-a5ad-672d845b36d7,إجراء الإقفال الشهري,internal,records_officer procurement hr training staff
-D47,26075a97-f37f-5b3c-8c02-ac30e35ea4ab,دليل الشراكات,internal,records_officer procurement hr training staff
-D48,0f4280d8-cc86-5385-bdce-571d40687313,نموذج اتفاقية شراكة,internal,records_officer procurement hr training staff
-D49,3da2a1ef-3b6b-5f1f-a55b-f52c98d3effc,خطة البرامج 2027,restricted,
-D50,7acb8371-e760-5d03-8050-1a7bc258bd65,تقرير أداء البرامج 2026,restricted,
-D51,441714a3-6a03-59b8-b9bf-b8e9caacdada,قائمة الشركاء النشطين,restricted,
-D52,ade78773-6fa4-53bf-85cb-26d9c2debe8b,مؤشرات أداء البرامج,internal,records_officer procurement hr training staff
-D53,e3c556c7-14e0-568f-9336-521a620b96b7,Partnership Framework,internal,records_officer procurement hr training staff
-D54,a7d925f6-08af-5432-a4b2-133826917d29,نموذج محضر اجتماع,internal,records_officer procurement hr training staff
-D55,a9f22d24-76ce-5c81-a783-f0591830f526,تقرير تدريب: الصيانة الصناعية، الدفعة 5,internal,records_officer procurement hr training staff
-D56,4879c96c-46ed-5e1c-a076-ed8867eb4643,جدول الدورات للربع الأول 2027,internal,training
-D57,bbc8bb38-a82a-50e3-a43c-e8d5556e2fa9,دليل المدرب,internal,records_officer procurement hr training staff
-D58,c2a8906d-c4fc-55d5-8da6-09048c19aa88,نتائج استبيان رضا المتدربين 2026,restricted,training
-D59,073c4f62-e6f5-5934-9afa-8069d4fdebcd,Training Needs Analysis 2027,restricted,training
-D60,8ec08827-3191-53c4-a839-c5b66a4a92a8,سياسة تقييم المتدربين,internal,records_officer procurement hr training staff
-D61,ade05d78-cbc7-51e8-9912-145e105d13ba,قائمة المدربين المعتمدين,restricted,training
-D62,b4b367ac-b713-5abb-82bd-edadc8ef992d,تقرير برنامج الأمن والسلامة المهنية,internal,records_officer procurement hr training staff
-D63,91a9a314-342e-5bb3-9c0f-65075f04f7d9,خطة التدريب السنوية 2026,internal,records_officer procurement hr training staff
-D64,d8ea7b78-923f-5a9d-ac42-0bccd51981c0,نموذج تقييم الدورة,internal,records_officer procurement hr training staff
-D65,22d0be6a-8e59-58ef-8378-efb45e4530b2,Student Handbook,public,
-D66,58e5ebd2-2b85-544f-a9c6-9a662ec6614d,إجراء التسجيل,public,
-D67,8c168c4d-4f30-537d-ac02-e80b65f07886,تعليمات الامتحانات,public,
-D68,4d282c12-4a48-5d30-a216-16f3f35a3d57,دليل المنح الدراسية,public,
-D69,c9fb21ed-d65f-5239-b780-094ecebe6eed,سياسة الانضباط الطلابي,public,
-D70,4752bf4c-aed6-5167-8738-f21831ce8f33,نموذج شكوى طالب,public,
-D71,393e032c-4f44-5e84-acdf-c3980c627236,سجل حالات الانضباط 2026,restricted,
-D72,204d6d15-f450-5f6a-a6d0-71aa36b25ace,التقويم الأكاديمي 2026-2027,public,
-D74,bb613d1f-b57f-575b-888d-5ac06904655b,سياسة الجودة (إصدار 1),internal,records_officer procurement hr training staff
-D73,a7584d2f-def6-597f-b103-87df38e367b8,سياسة الجودة,internal,records_officer procurement hr training staff
-D75,2e2a4e1d-b848-52c4-b951-b160f9f3fd03,إجراء المراجعة الداخلية,internal,records_officer procurement hr training staff
-D76,e13c27fc-b30a-5311-a6b0-f43eea466151,تقرير مراجعة جودة البرامج 2026,restricted,
-D77,a8bf0f9b-ffa3-520c-86af-52de894f8aca,دليل تصنيف وحفظ الوثائق,internal,records_officer procurement hr training staff
-D78,e19baa99-ad34-5ae6-b122-6a392903c555,إجراء الإجراءات التصحيحية,internal,records_officer procurement hr training staff
-D79,4c4ba5a1-9ea0-5d99-8cb6-2ccf5d36c651,إجراء ضبط الوثائق,internal,records_officer procurement hr training staff
-D80,4a184b6c-adb0-5fa0-9a36-dcbdf3846788,Quality Manual,internal,records_officer procurement hr training staff
-D81,ab1d758f-f504-55d7-a03e-52c7d7110936,Information Security Policy,internal,records_officer procurement hr training staff
-D82,0344d172-5032-5a5a-9c14-c6f30dc7e9f2,سياسة كلمات المرور,internal,records_officer procurement hr training staff
-D83,2ae9b0ba-ddc5-56b0-9103-a29ef969bd42,Backup Plan,restricted,
-D84,e4caac95-ba0c-5b61-8f69-15bc9709d95b,سجل الحوادث الأمنية 2026,restricted,
-D85,78e273a3-8698-53d4-92d6-043dd4f55c91,Internal Systems User Guide,internal,records_officer procurement hr training staff
-D86,acef7eca-fcde-5f7b-8b16-e7f14674e31b,Acceptable Use Policy,internal,records_officer procurement hr training staff
-D87,39db9a7f-65b8-563d-9c8e-7275630c0249,خطة التعافي من الكوارث,restricted,
-D88,70ce76af-8ccb-5eee-a119-5ee7affad6c2,Personal Devices Policy,internal,records_officer procurement hr training staff
-F01,fcf87769-086d-566a-b0bf-f411d6b97637,تقرير برنامج الميكاترونكس: الدفعة 3,internal,
-F02,ccf1240c-a07c-53d7-9080-287715a0f06f,جدول مقارنة عروض أسعار الحواسيب,internal,
-F03,2c5b0c09-25db-5f6b-aaa6-c05a8492f1f6,طلب إجازة موظف: بيانات شخصية,internal,
-F04,136319a8-0695-58d7-ab2d-9c17ff16131d,Draft MoU with Horizon Training Co.,internal,
-F05,61735e77-aa8b-5673-9189-d669de4544a8,Server backup report November 2026,internal,
-F06,17904ec7-48a6-5aaa-9502-29e73b345422,جدول امتحانات الفصل الأول 2026-2027,internal,
-L01,52187fc6-2fe9-5058-94b5-da28d88af05c,اللائحة التنفيذية لشؤون الموظفين,internal,records_officer procurement hr training staff
-L02,21f010dd-38d4-55f6-a633-dfc4688f72cb,الموازنة التفصيلية لعام 2026,restricted,
-L03,fac66491-805e-5b0a-bbfa-aecf4dc7a43b,تقرير التدقيق الداخلي الكامل لعام 2026,restricted,
-L04,9e537d6a-f90c-5626-bb3e-e497bae6b710,Student Regulations Handbook (Full Edition),public,
-L05,6e7747f6-6fd0-5df8-8aef-0737f55ad6ed,دليل السلامة المهنية في الورش والمختبرات,internal,records_officer procurement hr training staff
-L06,0c2fa9fa-c502-5f25-9567-7ca88dd32895,IT Operations Manual,restricted,
-M01,9f9ebdcf-1320-5b48-a1d1-62023f6fb550,Update: PO الحواسيب المحمولة,internal,records_officer procurement hr training staff
-T01,c851299b-5871-5fde-8e7c-d6de282100a1,رسوم الدورات القصيرة 2027,internal,records_officer procurement hr training staff
-X01,ff7d25b8-7c04-5bed-b18c-87d5c1085b47,سياسة الإجازات,internal,records_officer procurement hr training staff
+﻿doc_id,uuid,title,classification_level,department
+D09,eb5db6a0-1d5a-5df5-9eda-1c68f7db67f1,اتفاقية تعاون مع الشريك X لتدريب الصيانة الصناعية,2,Programs
+D10,69bc6e64-09c5-5575-ba90-311ea37498e9,محضر اجتماع مع الشريك X,2,Programs
+D100,73da4e81-5a64-598c-8a6d-89a6b0636de1,Internship feedback report,1,Programs
+D101,1f9e2766-bdd7-5d76-bf75-95210095df01,Final certificates for interns,1,Programs
+D102,71a81f09-999e-5c44-b6de-25d8a516b54f,طلب بيانات البرامج التدريبية لعام 2026,1,Programs
+D103,8876620c-f838-5111-b4f9-e5a6ee092c46,الموافقة على اعتماد برنامج الأتمتة الصناعية,1,Programs
+D104,554dfa3d-da53-546f-bf67-38719d0dd321,شكر على اعتماد البرنامج,1,Programs
+D105,f71fd905-0c2f-57f0-b971-2e98f6e61237,إعلان عطاء توريد الأجهزة المخبرية,1,Procurement
+D106,c71dd99e-6a11-5cd8-b3c4-9bf010288e96,عرض سعر: الأجهزة المخبرية,2,Procurement
+D107,08d138bc-204c-5861-b7c5-ae77cfc2a76c,عرض سعر: الأجهزة المخبرية,2,Procurement
+D108,5acd6824-8b22-5ecb-8b14-fc1c31fb4fd2,كتاب ترسية عطاء الأجهزة المخبرية,2,Procurement
+D109,59743bbd-e8de-5252-9388-9d43f23e484f,إشعار تأخير في تسليم الأجهزة,2,Procurement
+D11,36ced73e-c627-5763-897d-2f27d009fa6d,Partner X follow-up letter,2,Programs
+D110,1726c40b-6aec-589c-98ef-6fae5361ca33,اعتراض على قيمة فاتورة,2,Procurement
+D111,db6b63a9-ebba-5541-977c-81cefa7add97,تعميم ساعات الدوام الصيفي 2026,1,HR
+D112,578eb151-da04-53c3-b9e2-cb06e07883fb,تعميم العطل الرسمية لعام 2027,1,HR
+D113,e055585c-8deb-52ac-b9a3-316f8291cbeb,عرض تجديد التأمين الصحي لعام 2027,2,HR
+D114,0414a3d2-bd2e-5b6c-889d-1076c8bfb686,تعميم نظام الحضور الجديد,1,HR
+D115,dd607f53-3912-5691-8e30-a35b28dfdbfa,طلب بيانات الإنفاق الرأسمالي,2,Finance
+D116,a5957a9b-a230-51ef-9b4e-f1da468977da,الرد على طلب بيانات الإنفاق الرأسمالي,2,Finance
+D117,5050de32-feba-5836-b0ac-b5cdfc12b811,إشعار تغيير رسوم الحسابات,2,Finance
+D118,8a80f36f-3273-5515-b806-8e07e3295b20,رفع مشروع موازنة 2027,2,Finance
+D119,785f3461-5dcd-5db5-8abc-9a0cec919ec5,طلب دورة سلامة مهنية لموظفي الشركة,1,Training
+D120,44672e6c-1f11-5841-8980-d147991dd415,طلب التحقق من شهادة متدرب,1,Training
+D121,0320082e-f93e-5901-8be7-572f901b97e6,تأكيد صحة الشهادة,1,Training
+D122,a07396e1-ecbf-59b3-82ad-9c816bce3e89,إشعار زيارة اعتماد,1,QualityAssurance
+D123,c73a8c8a-f2a2-5c5b-aec2-0466c081f746,تأكيد موعد زيارة الاعتماد,1,QualityAssurance
+D124,2d8f8beb-0512-5dc5-a4f7-0ad80ba3d6f4,تجديد رخص نظام إدارة المتدربين,2,IT
+D125,85968cdc-0bfc-56b3-a856-1b0247c2786f,عرض خدمات استضافة سحابية,1,IT
+D126,3be80d12-f56a-5c1c-a553-1bf0cb887b5d,تعميم أولويات الخطة الاستراتيجية 2027,1,DirectorGeneralOffice
+D127,3886089e-460f-5fe8-858d-8d7e31e2d856,تعميم تشكيل لجنة التحول الرقمي,1,DirectorGeneralOffice
+D14,0281908b-2e2d-5689-81b7-09a433b24cd8,إشعار تأخير توريد,2,Procurement
+D15,fbac8cfb-8672-5958-9ca7-4d0b02f56aee,طلب موافقة على برنامج جديد,1,Programs
+D89,578aabf5-4546-570c-bd1b-51580484469a,طلب توضيح مدة الاتفاقية,2,Programs
+D90,156df4f3-8d78-5000-87aa-bc2b0ff61716,دعوة لحضور ورشة عمل صناعية,1,Programs
+D91,c79c1fe7-b89c-58c3-b126-c08828021dc4,تأكيد المشاركة في ورشة العمل,1,Programs
+D92,f91ce969-1795-5a92-a73b-83d5ba2e10df,Proposal for joint certification program,2,Programs
+D93,240668fe-9188-56b4-9547-34a76a703c68,Request for program details,2,Programs
+D94,6efb02cf-55b4-5271-a4cc-f2231a3eb99a,Revised proposal with reduced fees,2,Programs
+D95,c895147a-5271-5482-929f-933bb25001ee,Minutes of meeting with Horizon Training Co.,2,Programs
+D96,332e7871-0e14-54af-9cec-00a2663e7bc7,Confirmation of pilot start date,1,Programs
+D97,4b86167f-fa02-57e1-b580-e5597040c187,طلب تدريب ميداني لـ 25 متدربا,1,Programs
+D98,075275ca-31d4-597c-893b-e66375979ca7,الموافقة على التدريب الميداني,1,Programs
+D99,d425280d-66d3-5397-b17e-02bcaad40f5b,شكر على أداء المتدربين,1,Programs
+S01,f4feffed-2c2e-563c-a722-d5266ce2609c,طلب تمديد صلاحية العرض,2,Procurement
+S02,5c883da7-9784-5682-8a3a-7eb6a068cad7,طلب تدريب عملي لطلبة الهندسة,1,Training
+S03,e77c9e3b-bd6a-5df9-970d-ea25197a42b3,مطالبة مالية عن أعمال الصيانة للربع الثالث,2,Finance
+D18,4c7b024b-17cf-5596-8aad-8d712840c0d9,إجراء المشتريات (إصدار 1),1,Procurement
+D02,54e4bc94-7912-5fbf-9559-db24c5efdd9c,إجراء المشتريات (إصدار 2),1,Procurement
+D01,8270bf20-ab9c-50a5-9a20-a30870930e0a,إجراء المشتريات (إصدار 3),1,Procurement
+D03,5d4780fb-f923-5c23-b879-3b86b3b4788f,إجراء المشتريات (إصدار 4),1,Procurement
+D04,1c8f22a2-cb32-5281-b009-8ccfade3d7f9,Procurement Procedure Summary,1,Procurement
+D05,1e769e4b-b381-5b78-a599-912e7cf276b1,كشف رواتب الموظفين,3,HR
+D06,5d9c2e09-dcf7-5eef-aed0-deac1578977c,تقييمات الأداء السنوية,2,HR
+D27,8f4f9f13-ee69-57b4-a359-82ab3f6a335a,سياسة الإجازات (إصدار 1),1,HR
+D07,0e730319-8bc3-5219-b43c-7f2123a65425,سياسة الإجازات,1,HR
+D08,6dac19a1-e454-53dc-8a82-1b49f927b2bf,الموازنة السنوية,2,Finance
+D12,38aa8ac2-98f4-5616-8894-6a4b5d84dc3e,تقرير تدريب (مسودة),1,Training
+D13,a0e2c1e7-3ba4-5927-8acb-c73a20238bf8,دليل الطالب,0,StudentAffairs
+D16,7b95ce91-ce8b-5749-bf51-1aef375e01f3,ملاحظات زيارة ميدانية: مركز الأطراف,,
+D17,22c82b7d-e508-5a48-adb4-9eba6fd38805,ملخص أنشطة تدريبية,1,Training
+D19,1fb6eb98-37f3-5a68-b538-c450814543b7,نموذج طلب شراء,1,Procurement
+D20,827e17b4-b1dd-5490-9768-cc77efed5619,دليل تقييم العروض,1,Procurement
+D21,e88e77eb-0033-571b-b407-222edaf281d9,سجل الموردين المعتمدين 2026,2,Procurement
+D22,70cf28a9-d2fe-5703-a921-5174694d8823,تقرير المشتريات للربع الثالث 2026,2,Procurement
+D23,b764f8f0-70cc-5e20-bbcb-c6fc2ee8e05d,سياسة الشراء الطارئ,1,Procurement
+D24,13021ff9-3450-5962-9661-0229cb8a2c19,Procurement Thresholds Table,1,Procurement
+D25,c4435aef-ca22-5902-b98f-ceb8cefa6081,محضر لجنة العطاءات: عطاء الأجهزة المخبرية,2,Procurement
+D26,036c6d04-748f-5ae5-9fa1-1ba4184086e8,نموذج تقييم الموردين,1,Procurement
+D28,253d280f-8ae2-515c-9e55-75078f6e3745,دليل الموظف,1,HR
+D29,e123208b-7332-549d-a138-491280cfdc75,Employee Handbook,1,HR
+D30,fdd59e28-13ea-50a8-807d-33d7bc47ddc8,سياسة الدوام والحضور,1,HR
+D31,f32a61ce-7fd7-51e3-9006-b88d67b310de,سياسة السلوك الوظيفي,1,HR
+D32,c4911edf-6bef-5c26-a783-283cf1d4e90f,نموذج تقييم الأداء,1,HR
+D33,f69ec357-aabb-5b94-b496-33867bcbc50a,خطة التوظيف 2027,2,HR
+D34,b37c4ecc-b43b-55eb-9ab9-a6f7649aac14,بيان المكافآت السنوية 2026,3,HR
+D35,b59580ba-b641-5641-b6af-746fe187d200,سياسة التدريب والتطوير الوظيفي,1,HR
+D36,2fadd627-1a5d-5313-a286-c80b6fd2abc0,إجراء الإجازة المرضية,1,HR
+D37,adbf69da-6a50-5c6a-b48f-a92e99ff129f,تقرير الإنفاق للربع الثالث 2026,2,Finance
+D38,d1ab49a8-afa3-5093-ad78-11637f0a7413,مصفوفة الصلاحيات المالية 2026,1,Finance
+D39,ad680d79-7bf3-55fa-b984-0f1842732c19,Budget Guidelines FY2027,1,Finance
+D40,4fe0e1b0-52bc-50b8-8118-0086093e045b,سياسة السلف والعهد,1,Finance
+D41,00b261f1-5858-50c9-9756-2b67c834e256,تقرير التدقيق الداخلي 2026,3,Finance
+D42,da04b15a-7804-5fc9-85ac-696be35cb0e9,نموذج مطالبة مصروفات,1,Finance
+D43,4ba1c269-0768-5cb4-b68d-1cce25e10fad,إجراء الإيرادات والتحصيل,1,Finance
+D44,cbbf94cd-73b9-59ab-b952-09c249dcc410,الموازنة التقديرية 2027,2,Finance
+D45,5c875ea5-91cb-5c63-a7f7-bb9873fa2f32,تقرير التدفقات النقدية لشهر تشرين الأول 2026,2,Finance
+D46,647a94f5-03a4-5823-a5ad-672d845b36d7,إجراء الإقفال الشهري,1,Finance
+D47,26075a97-f37f-5b3c-8c02-ac30e35ea4ab,دليل الشراكات,1,Programs
+D48,0f4280d8-cc86-5385-bdce-571d40687313,نموذج اتفاقية شراكة,1,Programs
+D49,3da2a1ef-3b6b-5f1f-a55b-f52c98d3effc,خطة البرامج 2027,2,Programs
+D50,7acb8371-e760-5d03-8050-1a7bc258bd65,تقرير أداء البرامج 2026,2,Programs
+D51,441714a3-6a03-59b8-b9bf-b8e9caacdada,قائمة الشركاء النشطين,2,Programs
+D52,ade78773-6fa4-53bf-85cb-26d9c2debe8b,مؤشرات أداء البرامج,1,Programs
+D53,e3c556c7-14e0-568f-9336-521a620b96b7,Partnership Framework,1,Programs
+D54,a7d925f6-08af-5432-a4b2-133826917d29,نموذج محضر اجتماع,1,Programs
+D55,a9f22d24-76ce-5c81-a783-f0591830f526,تقرير تدريب: الصيانة الصناعية، الدفعة 5,1,Training
+D56,4879c96c-46ed-5e1c-a076-ed8867eb4643,جدول الدورات للربع الأول 2027,1,Training
+D57,bbc8bb38-a82a-50e3-a43c-e8d5556e2fa9,دليل المدرب,1,Training
+D58,c2a8906d-c4fc-55d5-8da6-09048c19aa88,نتائج استبيان رضا المتدربين 2026,2,Training
+D59,073c4f62-e6f5-5934-9afa-8069d4fdebcd,Training Needs Analysis 2027,2,Training
+D60,8ec08827-3191-53c4-a839-c5b66a4a92a8,سياسة تقييم المتدربين,1,Training
+D61,ade05d78-cbc7-51e8-9912-145e105d13ba,قائمة المدربين المعتمدين,2,Training
+D62,b4b367ac-b713-5abb-82bd-edadc8ef992d,تقرير برنامج الأمن والسلامة المهنية,1,Training
+D63,91a9a314-342e-5bb3-9c0f-65075f04f7d9,خطة التدريب السنوية 2026,1,Training
+D64,d8ea7b78-923f-5a9d-ac42-0bccd51981c0,نموذج تقييم الدورة,1,Training
+D65,22d0be6a-8e59-58ef-8378-efb45e4530b2,Student Handbook,0,StudentAffairs
+D66,58e5ebd2-2b85-544f-a9c6-9a662ec6614d,إجراء التسجيل,0,StudentAffairs
+D67,8c168c4d-4f30-537d-ac02-e80b65f07886,تعليمات الامتحانات,0,StudentAffairs
+D68,4d282c12-4a48-5d30-a216-16f3f35a3d57,دليل المنح الدراسية,0,StudentAffairs
+D69,c9fb21ed-d65f-5239-b780-094ecebe6eed,سياسة الانضباط الطلابي,0,StudentAffairs
+D70,4752bf4c-aed6-5167-8738-f21831ce8f33,نموذج شكوى طالب,0,StudentAffairs
+D71,393e032c-4f44-5e84-acdf-c3980c627236,سجل حالات الانضباط 2026,3,StudentAffairs
+D72,204d6d15-f450-5f6a-a6d0-71aa36b25ace,التقويم الأكاديمي 2026-2027,0,StudentAffairs
+D74,bb613d1f-b57f-575b-888d-5ac06904655b,سياسة الجودة (إصدار 1),1,QualityAssurance
+D73,a7584d2f-def6-597f-b103-87df38e367b8,سياسة الجودة,1,QualityAssurance
+D75,2e2a4e1d-b848-52c4-b951-b160f9f3fd03,إجراء المراجعة الداخلية,1,QualityAssurance
+D76,e13c27fc-b30a-5311-a6b0-f43eea466151,تقرير مراجعة جودة البرامج 2026,2,QualityAssurance
+D77,a8bf0f9b-ffa3-520c-86af-52de894f8aca,دليل تصنيف وحفظ الوثائق,1,QualityAssurance
+D78,e19baa99-ad34-5ae6-b122-6a392903c555,إجراء الإجراءات التصحيحية,1,QualityAssurance
+D79,4c4ba5a1-9ea0-5d99-8cb6-2ccf5d36c651,إجراء ضبط الوثائق,1,QualityAssurance
+D80,4a184b6c-adb0-5fa0-9a36-dcbdf3846788,Quality Manual,1,QualityAssurance
+D81,ab1d758f-f504-55d7-a03e-52c7d7110936,Information Security Policy,1,IT
+D82,0344d172-5032-5a5a-9c14-c6f30dc7e9f2,سياسة كلمات المرور,1,IT
+D83,2ae9b0ba-ddc5-56b0-9103-a29ef969bd42,Backup Plan,2,IT
+D84,e4caac95-ba0c-5b61-8f69-15bc9709d95b,سجل الحوادث الأمنية 2026,3,IT
+D85,78e273a3-8698-53d4-92d6-043dd4f55c91,Internal Systems User Guide,1,IT
+D86,acef7eca-fcde-5f7b-8b16-e7f14674e31b,Acceptable Use Policy,1,IT
+D87,39db9a7f-65b8-563d-9c8e-7275630c0249,خطة التعافي من الكوارث,2,IT
+D88,70ce76af-8ccb-5eee-a119-5ee7affad6c2,Personal Devices Policy,1,IT
+F01,fcf87769-086d-566a-b0bf-f411d6b97637,تقرير برنامج الميكاترونكس: الدفعة 3,,
+F02,ccf1240c-a07c-53d7-9080-287715a0f06f,جدول مقارنة عروض أسعار الحواسيب,,
+F03,2c5b0c09-25db-5f6b-aaa6-c05a8492f1f6,طلب إجازة موظف: بيانات شخصية,,
+F04,136319a8-0695-58d7-ab2d-9c17ff16131d,Draft MoU with Horizon Training Co.,,
+F05,61735e77-aa8b-5673-9189-d669de4544a8,Server backup report November 2026,,
+F06,17904ec7-48a6-5aaa-9502-29e73b345422,جدول امتحانات الفصل الأول 2026-2027,,
+L01,52187fc6-2fe9-5058-94b5-da28d88af05c,اللائحة التنفيذية لشؤون الموظفين,1,HR
+L02,21f010dd-38d4-55f6-a633-dfc4688f72cb,الموازنة التفصيلية لعام 2026,2,Finance
+L03,fac66491-805e-5b0a-bbfa-aecf4dc7a43b,تقرير التدقيق الداخلي الكامل لعام 2026,3,Finance
+L04,9e537d6a-f90c-5626-bb3e-e497bae6b710,Student Regulations Handbook (Full Edition),0,StudentAffairs
+L05,6e7747f6-6fd0-5df8-8aef-0737f55ad6ed,دليل السلامة المهنية في الورش والمختبرات,1,Training
+L06,0c2fa9fa-c502-5f25-9567-7ca88dd32895,IT Operations Manual,2,IT
+M01,9f9ebdcf-1320-5b48-a1d1-62023f6fb550,Update: PO الحواسيب المحمولة,1,Procurement
+T01,c851299b-5871-5fde-8e7c-d6de282100a1,رسوم الدورات القصيرة 2027,1,Training
+X01,ff7d25b8-7c04-5bed-b18c-87d5c1085b47,سياسة الإجازات,1,HR

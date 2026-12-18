@@ -8,13 +8,10 @@ Usage (from the repo root):
 Output: <out>/documents.jsonl (format: docs/data-format.md) + <out>/id_map.csv (D01 <-> UUID).
 Never reads _answer_key/ to build documents. It reads _answer_key/search_queries.csv only with --questions.
 
-PERMISSIONS (interim mapping, see docs/ai-team.md "Open questions"):
-the API has roles only (admin, records_officer, procurement, hr, training, staff), no manager/student level yet.
-  level 0 public      -> classification public
-  level 1 internal    -> internal, all staff roles (draft: owning department role only)
-  level 2 confidential-> restricted, owning department role only
-  level 3 restricted  -> restricted, admin only   (strictest until a "manager" level exists in the API)
-  unclassified (new uploads) -> internal, admin only
+PERMISSIONS: the API now applies the dataset's own rules (backend/Cavt.Api/Security/AccessPolicy.cs) from
+classification_level (0-3, empty = not classified) + department + status, and the 8 users of users.csv are the
+API's login users (sara, ahmad, laith, hala, omar, dima, rana, noor; password demo123).
+"classification" is kept as a display label only.
 """
 import argparse
 import csv
@@ -23,38 +20,42 @@ import uuid
 from pathlib import Path
 
 NS = uuid.uuid5(uuid.NAMESPACE_URL, "cavt-hackathon-dummy-data")
-STAFF_ROLES = ["records_officer", "procurement", "hr", "training", "staff"]
-DEPT_ROLE = {"المشتريات": "procurement", "الموارد البشرية": "hr", "التدريب": "training"}
 STATUS = {"معتمد": "approved", "مسودة": "draft", "مُلغى": "superseded", "غير مؤكد": "unknown", "": "unknown"}
 DIRECTION = {"وارد": "incoming", "صادر": "outgoing"}
 DOC_TYPE = {"correspondence": "letter", "minutes": "minutes", "policy/procedure": "procedure",
             "report": "report", "form/template": "form", "guide": "guide"}
-# Our 8 test users -> the API's demo users (password demo123). No manager/student role in the API yet.
-USER_MAP = {"U1": "hr", "U2": "hr", "U3": "staff", "U4": "procurement", "U5": "staff",
-            "U6": "admin", "U7": "training", "U8": "staff"}
+# Our 8 test users (users.csv) = the API's login users: (username, role, English department).
+USERS = {"U1": ("sara", "employee", "HR"), "U2": ("ahmad", "manager", "HR"), "U3": ("laith", "employee", "Finance"),
+         "U4": ("hala", "manager", "Procurement"), "U5": ("omar", "student", None), "U6": ("dima", "admin", None),
+         "U7": ("rana", "employee", "Training"), "U8": ("noor", "employee", "Programs")}
+USER_MAP = {k: v[0] for k, v in USERS.items()}
 
 
 def doc_uuid(doc_id: str) -> str:
     return str(uuid.uuid5(NS, doc_id))
 
 
-def permissions(r: dict) -> tuple[str, list[str]]:
-    level, dept_role = r["classification_level"], DEPT_ROLE.get(r["department"])
-    if level == "":                                  # new upload, not classified yet
-        return "internal", []
-    level, draft = int(level), r["status"] == "مسودة"
-    if level == 0:
-        return "public", []
-    if level == 1:
-        return "internal", ([dept_role] if dept_role else []) if draft else STAFF_ROLES
-    if level == 2:
-        return "restricted", [dept_role] if dept_role else []
-    return "restricted", []
+def level_of(r: dict) -> int | None:
+    return int(r["classification_level"]) if r["classification_level"] != "" else None
 
 
-def can_read(role: str, classification: str, allowed: list[str]) -> bool:
+def label(level: int | None) -> str:
+    return "public" if level == 0 else "restricted" if level in (2, 3) else "internal"
+
+
+def can_read(user_id: str, rec: dict) -> bool:
     """Same rule as backend/Cavt.Api/Security/AccessPolicy.cs."""
-    return role == "admin" or classification == "public" or role in allowed
+    _, role, dept = USERS[user_id]
+    level, doc_dept = rec.get("classification_level"), rec.get("department")
+    if role == "admin":
+        return True
+    if level is None or doc_dept is None:
+        return False
+    if rec.get("status") == "draft" and dept != doc_dept:
+        return False
+    staff, same = role in ("manager", "employee"), dept is not None and dept == doc_dept
+    return (level == 0 or (level == 1 and staff) or (level == 2 and staff and same)
+            or (level == 3 and role == "manager" and same))
 
 
 def convert(dataset: Path, out: Path) -> dict[str, dict]:
@@ -89,16 +90,22 @@ def convert(dataset: Path, out: Path) -> dict[str, dict]:
     records, info = [], {}
     for i in order:
         r = by_id[i]
-        classification, allowed = permissions(r)
+        level = level_of(r)
         rec = {
             "id": doc_uuid(i), "source": "diwan" if r["source_system"] == "DIWAN" else "folder",
             "external_ref": r["ref_no"] or r["file_path"], "title": r["title"], "lang": r["language"],
             "department": r["department_en"] or None, "folder_path": "/" + r["folder"],
             "doc_type": "minutes" if r["direction"] == "محضر" else
                         "circular" if r["direction"] == "تعميم" else DOC_TYPE.get(r["doc_type"], "document"),
-            "status": STATUS[r["status"]], "classification": classification, "allowed_roles": allowed,
+            "status": STATUS[r["status"]], "classification_level": level, "classification": label(level),
             "file": (rel_base / r["file_path"]).as_posix(),
         }
+        if r["owner"]:
+            rec["owner"] = r["owner"]
+        if r["tags"]:
+            rec["tags"] = [t.strip() for t in r["tags"].split(";") if t.strip()]
+        if r["uploaded_by"]:
+            rec["uploaded_by"] = USER_MAP.get(r["uploaded_by"], r["uploaded_by"])
         if r["version"]:
             rec["version_label"] = f"v{r['version']}"
         if i in root:
@@ -122,22 +129,22 @@ def convert(dataset: Path, out: Path) -> dict[str, dict]:
         for rec in records:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     with open(out / "id_map.csv", "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.writer(f); w.writerow(["doc_id", "uuid", "title", "classification", "allowed_roles"])
+        w = csv.writer(f); w.writerow(["doc_id", "uuid", "title", "classification_level", "department"])
         for i in order:
-            w.writerow([i, info[i]["id"], info[i]["title"], info[i]["classification"], " ".join(info[i]["allowed_roles"])])
+            w.writerow([i, info[i]["id"], info[i]["title"], info[i]["classification_level"], info[i]["department"] or ""])
     print(f"{len(records)} documents -> {out / 'documents.jsonl'}")
     return info
 
 
 def convert_questions(dataset: Path, info: dict[str, dict], out_file: Path):
-    """Our search_queries.csv -> eval questions in the API's format, with expectations recomputed for the API's roles."""
+    """Our search_queries.csv -> eval questions in the API's format (expectations checked against the API's access rule)."""
     rows = list(csv.DictReader(open(dataset / "_answer_key" / "search_queries.csv", encoding="utf-8-sig")))
     out_file.parent.mkdir(parents=True, exist_ok=True)
     with open(out_file, "w", encoding="utf-8") as f:
         for q in rows:
             user = USER_MAP[q["user"]]
             targets = [d for d in (q["expected_docs"] + ";" + q["must_not_show"]).split(";") if d in info]
-            ok = [d for d in targets if can_read(user, info[d]["classification"], info[d]["allowed_roles"])]
+            ok = [d for d in targets if can_read(q["user"], info[d])]
             no = [d for d in targets if d not in ok]
             flags = ["conflict"] if q["id"] in ("Q02", "Q03") and len(ok) > 1 else []
             f.write(json.dumps({

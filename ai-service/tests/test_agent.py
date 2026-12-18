@@ -13,11 +13,15 @@ D30 = {"documentId": "d30", "title": "سياسة الدوام والحضور", "
        "text": HEADER + "يُسمح بتأخير صباحي لا يتجاوز 15 دقيقة، ثلاث مرات في الشهر."}
 
 
+VERSIONS: dict = {}
+
+
 def ask(monkeypatch, question, hits, llm_answer=None):
     class FakeTools:
         def __init__(self, jwt): pass
         async def search(self, *a, **k): return hits
         async def followups(self, *a, **k): return []
+        async def versions(self, doc_id): return VERSIONS.get(doc_id, [])
         async def aclose(self): pass
     monkeypatch.setattr(agent, "ApiTools", FakeTools)
     monkeypatch.setattr(llm, "available", lambda: llm_answer is not None)
@@ -76,3 +80,23 @@ def test_llm_no_evidence_becomes_the_uniform_answer(monkeypatch):
 def test_normal_llm_answer_is_kept(monkeypatch):
     r = ask(monkeypatch, "اشرح صلاحيات رئيس القسم بالمشتريات", [D01], llm_answer="يحق لرئيس القسم حتى 3,000 دينار [1]")
     assert "3,000" in r.answer and r.citations
+
+
+def test_latest_approved_version_and_newer_draft(monkeypatch):
+    fam = [{"id": "d03", "title": "إجراء المشتريات (إصدار 4)", "status": "draft", "versionLabel": "v4", "docDate": "2026-11-01"},
+           {"id": "d01", "title": "إجراء المشتريات (إصدار 3)", "status": "approved", "versionLabel": "v3", "docDate": "2026-03-01"},
+           {"id": "d02", "title": "إجراء المشتريات (إصدار 2)", "status": "superseded", "versionLabel": "v2", "docDate": "2025-01-10"}]
+    VERSIONS.clear(); VERSIONS.update({"d02": fam})
+    try:
+        r = ask(monkeypatch, "شو آخر اجرا معتمد للمشتريات؟", [D02, D01])
+    finally:
+        VERSIONS.clear()
+    assert [c.documentId for c in r.citations] == ["d01"]
+    assert "إصدار 3" in r.answer and "إصدار 4" in r.answer and "مش معتمد" in r.answer
+    assert "إصدار 2)" not in r.answer
+
+
+def test_not_a_version_question_keeps_normal_flow(monkeypatch):
+    VERSIONS.clear()
+    r = ask(monkeypatch, "قديش بقدر رئيس القسم يوافق عالمشتريات؟", [D01])
+    assert "3,000" in r.answer

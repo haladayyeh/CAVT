@@ -13,7 +13,7 @@ TODO (AI team):
   - filing suggestion from the documentation guide -> propose_action("file_document", ...)
   - version reasoning with tools.versions() ("latest approved")
 """
-from . import config, embeddings, grounding, levels, llm
+from . import config, embeddings, grounding, levels, llm, versions
 from .api_client import ApiTools
 from .dialect import expand
 from .normalize import is_arabic
@@ -35,6 +35,10 @@ MSG = {
     "no_followups": {"ar": "ما في كتب واردة معلّقة متاحة لك.", "en": "No pending incoming letters you have access to."},
     "superseded": {"ar": "ملاحظة: هاي الوثيقة حالتها {s}، في الغالب في إصدار أحدث.",
                    "en": "Note: this document is {s}; a newer version probably exists."},
+    "latest": {"ar": "أحدث إصدار معتمد: {t} ({v}، بتاريخ {d}) [1]",
+               "en": "Latest approved version: {t} ({v}, dated {d}) [1]"},
+    "newer_draft": {"ar": "⚠ في إصدار أحدث لسا مش معتمد: {t} ({v}، حالته {s}). لا تعتمدوا عليه قبل الاعتماد.",
+                    "en": "⚠ A newer version exists but is not approved yet: {t} ({v}, {s}). Do not rely on it yet."},
     "unverified": {"ar": "تنبيه: تحققوا من الأرقام بالمصادر قبل الاعتماد عليها.",
                    "en": "Warning: check the numbers against the sources before relying on them."},
 }
@@ -76,6 +80,22 @@ def _says_no_evidence(answer: str) -> bool:
     return any(a.startswith(p) for p in _NO_EVIDENCE_OPENINGS)
 
 
+async def _latest_version(question: str, hits: list[dict], tools) -> tuple[dict, list[dict]] | None:
+    """For "latest approved X?" questions: the first result that has several versions decides the document."""
+    if not hits or not versions.is_version_question(question):
+        return None
+    seen = set()
+    for h in hits[:5]:
+        if h["documentId"] in seen:
+            continue
+        seen.add(h["documentId"])
+        family = await tools.versions(h["documentId"])
+        if len(family) > 1:
+            approved, newer = versions.pick(family)
+            return (approved, newer) if approved else None
+    return None
+
+
 def _flags(hits: list[dict]) -> set[str]:
     """Flags about the sources actually CITED in the answer (not every search result)."""
     flags: set[str] = set()
@@ -101,6 +121,7 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
             return sum(a * b for a, b in zip(query_vec, vec))
         level, reason = levels.choose_level(req.message, hits, llm.available(), similarity)
         followups = await tools.followups() if reason == "followups" else None
+        latest = await _latest_version(req.message, hits, tools) if reason != "followups" else None
     finally:
         await tools.aclose()
 
@@ -117,6 +138,16 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
             cites.append(Citation(documentId=d["id"], title=d["title"], status=d.get("status")))
         flags = {"uncertain_status"} if any(f.get("certainty") == "uncertain_status" for f in followups) else set()
         return ChatResponse(answer="\n".join(lines), citations=cites, flags=sorted(flags))
+
+    # ---- level 0: latest approved version (use case 01), from metadata only ----
+    if latest is not None:
+        approved, newer = latest
+        lines = [_t("latest", ar, t=approved["title"], v=approved.get("versionLabel") or "-",
+                    d=approved.get("docDate") or "-")]
+        lines += [_t("newer_draft", ar, t=n["title"], v=n.get("versionLabel") or "-", s=n.get("status"))
+                  for n in newer]
+        cite = Citation(documentId=str(approved["id"]), title=approved["title"], status=approved.get("status"))
+        return ChatResponse(answer="\n".join(lines), citations=[cite], flags=[])
 
     # nothing found, or nothing found is about the question: one uniform answer, whatever the reason
     # (same text whether the document does not exist or the user may not see it: no title, no count, no hint)

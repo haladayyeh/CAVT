@@ -63,3 +63,16 @@ def test_llm_gets_short_excerpts_without_letterhead(monkeypatch):
 def test_invented_number_is_flagged(monkeypatch):
     r = ask(monkeypatch, "اشرح صلاحيات رئيس القسم بالمشتريات", [D01], llm_answer="الحد 5,000 دينار [1]")
     assert "unverified_numbers" in r.flags
+
+
+def test_llm_no_evidence_becomes_the_uniform_answer(monkeypatch):
+    q = "اشرح شو بصير براتب مدير المشتريات"
+    uniform = ask(monkeypatch, "بدي اعرف قديش راتب مدير المشتريات", []).answer
+    for llm_text in ("NO_EVIDENCE", "لا توجد معلومات في المصادر المرفقة حول راتب مدير المشتريات [1]"):
+        r = ask(monkeypatch, q, [D01], llm_answer=llm_text)
+        assert r.answer == uniform and r.flags == ["no_evidence"] and r.citations == []
+
+
+def test_normal_llm_answer_is_kept(monkeypatch):
+    r = ask(monkeypatch, "اشرح صلاحيات رئيس القسم بالمشتريات", [D01], llm_answer="يحق لرئيس القسم حتى 3,000 دينار [1]")
+    assert "3,000" in r.answer and r.citations

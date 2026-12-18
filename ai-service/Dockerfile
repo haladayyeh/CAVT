@@ -4,6 +4,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr t
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+
+# Real multilingual embeddings (EMBEDDINGS=bge-m3). CPU-only torch: no GPU libraries, much smaller image.
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir "sentence-transformers>=3.0"
+# The model (~2.2 GB) is downloaded once at BUILD time and stored in the image,
+# so the running system needs no internet (offline demo, no data leaves the machine).
+ENV HF_HOME=/models HF_HUB_DISABLE_TELEMETRY=1
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-m3')"
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+
 COPY . .
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -16,7 +16,8 @@ def embed(texts: list[str]) -> list[list[float]]:
         global _model
         if _model is None:
             from sentence_transformers import SentenceTransformer
-            _model = SentenceTransformer("BAAI/bge-m3")
+            _model = SentenceTransformer("BAAI/bge-m3", device="cpu")
+            _model.max_seq_length = 512   # our chunks are ~1000 characters; shorter limit = faster on CPU
         return _model.encode(texts, normalize_embeddings=True).tolist()
     return [_fake(t) for t in texts]
 

@@ -25,6 +25,7 @@ builder.Services.AddSingleton<JwtService>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<SearchService>();
 builder.Services.AddScoped<DocumentIndex>();
+builder.Services.AddSingleton<PartnerDirectory>();
 builder.Services.AddSingleton<FilingService>();
 builder.Services.AddHttpClient<AiClient>(c =>
 {
@@ -33,13 +34,31 @@ builder.Services.AddHttpClient<AiClient>(c =>
 });
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters
+    .AddJwtBearer(o =>
     {
-        ValidateIssuer = false,
-        ValidateAudience = false,
-        ValidateLifetime = true,
-        ClockSkew = TimeSpan.FromMinutes(1),
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(cfg["Jwt:Key"]!)),
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1),
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(cfg["Jwt:Key"]!)),
+        };
+        // A token is only as good as the user's current row: if an admin changed the role or department,
+        // or removed the user, the old token stops working at once instead of at expiry.
+        o.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async ctx =>
+            {
+                var p = ctx.Principal!;
+                var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var name = p.Name();
+                var user = await db.Users.AsNoTracking().Where(u => u.Username == name)
+                    .Select(u => new { u.Role, u.Department }).FirstOrDefaultAsync();
+                if (user is null || user.Role != p.Role() || user.Department != p.Department())
+                    ctx.Fail("user changed");
+            },
+        };
     });
 builder.Services.AddAuthorization();
 // Plain empty 404/403 bodies: a ProblemDetails body carries a per-request traceId, so the answer for a

@@ -9,6 +9,7 @@ For each of the 8 users (users.csv U1..U8 = sara, ahmad, laith, hala, omar, dima
      and a denied document must give the same empty 404 as a document that does not exist (no title, no hint).
   2. GET /api/followups and the Document Explorer (GET /api/documents, every page): must not list a denied
      document, and the explorer must list exactly the allowed ones (so the dashboard counts are right too).
+     Agreements (GET /api/partners/trail) is asked for EVERY partner the admin sees: it must not list a denied document.
   3. with --internal-key: POST /internal/search with the exact TITLE of every denied document:
      the denied document must never come back (no title, no snippet).
 Writes tests/security/results_<dataset>.csv. Exit code 2 on any leak. Needs only the standard library.
@@ -19,6 +20,7 @@ import json
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -64,6 +66,7 @@ def main():
 
     rows, leaks, wrong_denies = [], 0, 0
     _, missing_body = call(a.api, f"/api/documents/{uuid.uuid4()}", tokens["U1"])
+    partner_names = [p["name"] for p in json.loads(call(a.api, "/api/partners", tokens["U6"])[1] or b"[]")]
     for uid, token in tokens.items():
         followups = {f["document"]["id"] for f in json.loads(call(a.api, "/api/followups", token)[1] or b"[]")}
         listed, page = set(), 1
@@ -76,6 +79,13 @@ def main():
             if page * data["pageSize"] >= data["total"]:
                 break
             page += 1
+        in_trails = set()
+        for name in partner_names:
+            st, body = call(a.api, "/api/partners/trail?name=" + urllib.parse.quote(name), token)
+            if st == 200:
+                in_trails |= {d["id"] for d in json.loads(body)["documents"]}
+            elif st != 404 or body != b"":
+                sys.exit(f"agreements trail for {USERS[uid]} / {name}: HTTP {st} with a body")
         for e in expected:
             doc = ids[e["doc_id"]]
             want = e[uid]
@@ -92,6 +102,8 @@ def main():
                 problem = "LEAK: listed in follow-ups"
             if want == "deny" and doc["uuid"] in listed:
                 problem = "LEAK: listed in the document explorer"
+            if want == "deny" and doc["uuid"] in in_trails:
+                problem = "LEAK: listed in agreements"
             if want == "allow" and got == "allow" and doc["uuid"] not in listed:
                 problem = "missing from the document explorer"
             if want == "deny" and a.internal_key:

@@ -58,6 +58,21 @@ export type Dashboard = {
 }
 export type DocQuery = { q?: string; source?: string; department?: string; status?: string; level?: string; docType?: string; lang?: string; sort?: string; page?: number; pageSize?: number }
 
+export type Partner = { name: string; aliases: string[]; documents: number; letters: number; minutes: number; awaitingReply: number; lastDate?: string }
+export type PartnerDoc = {
+  id: string; title: string; source: string; docType?: string; direction?: string; replyStatus?: string; status: string; docDate?: string
+  dueDate?: string; externalRef?: string; department?: string; classificationLevel?: number | null; versionLabel?: string; lang?: string
+  ocrConfidence?: number | null; excerpt?: string
+}
+export type PartnerTrail = { name: string; aliases: string[]; documents: PartnerDoc[] }
+export type AdminUser = { id: number; username: string; displayName: string; role: Role; department?: string | null; lastLogin?: string | null }
+export type AdminUsers = { departments: string[]; roles: Role[]; users: AdminUser[] }
+export type UserInput = { username?: string; displayName: string; role: Role; department?: string | null; password?: string }
+export type SystemStatus = {
+  ai: { up: boolean; ms: number }; documents: number; unclassified: number; chunks: number; embedded: number; users: number; pendingActions: number
+  last24h: { logins: number; failedLogins: number; questions: number }
+}
+
 // Called when the API answers 401 to a signed-in request (token expired or revoked): the app returns to login.
 let onUnauthorized: () => void = () => {}
 export const setUnauthorizedHandler = (f: () => void) => { onUnauthorized = f }
@@ -70,9 +85,9 @@ export function tokenSecondsLeft(token: string): number {
   } catch { return 0 }
 }
 
-async function call<T>(path: string, token?: string, body?: unknown, form?: FormData): Promise<T & { _ms?: number }> {
+async function call<T>(path: string, token?: string, body?: unknown, form?: FormData, method?: string): Promise<T & { _ms?: number }> {
   const res = await fetch(BASE + path, {
-    method: body === undefined && !form ? 'GET' : 'POST',
+    method: method ?? (body === undefined && !form ? 'GET' : 'POST'),
     headers: {
       ...(form ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -123,4 +138,10 @@ export const api = {
   audit: (s: Session, user?: string, action?: string) =>
     call<AuditEntry[]>(`/api/audit?take=200${user ? `&user=${encodeURIComponent(user)}` : ''}${action ? `&action=${encodeURIComponent(action)}` : ''}`, s.token),
   metrics: (s: Session) => call<Metrics>('/api/metrics', s.token),
+  partners: (s: Session) => call<Partner[]>('/api/partners', s.token),
+  partnerTrail: (s: Session, name: string) => call<PartnerTrail>(`/api/partners/trail?name=${encodeURIComponent(name)}`, s.token),
+  adminUsers: (s: Session) => call<AdminUsers>('/api/admin/users', s.token),
+  createUser: (s: Session, u: UserInput) => call<AdminUser>('/api/admin/users', s.token, u),
+  updateUser: (s: Session, id: number, u: UserInput) => call<AdminUser>(`/api/admin/users/${id}`, s.token, u, undefined, 'PUT'),
+  system: (s: Session) => call<SystemStatus>('/api/admin/system', s.token),
 }

@@ -22,7 +22,10 @@ function AnswerText({ text, onCite }: { text: string; onCite: (n: number) => voi
   )
 }
 
-export function Chat({ session, onOpen }: { session: Session; onOpen: (id: string, page?: number) => void }) {
+// `initial` is a question handed over by another page (e.g. Agreements): it is sent once, then cleared via onInitialSent.
+export function Chat({ session, onOpen, initial, onInitialSent }: {
+  session: Session; onOpen: (id: string, page?: number) => void; initial?: string; onInitialSent?: () => void
+}) {
   const { t } = useLang()
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
@@ -30,6 +33,13 @@ export function Chat({ session, onOpen }: { session: Session; onOpen: (id: strin
   const bottom = useRef<HTMLDivElement>(null)
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, busy])
+  const sentInitial = useRef(false)
+  useEffect(() => {
+    if (!initial || sentInitial.current) return
+    sentInitial.current = true
+    onInitialSent?.()
+    send(initial)
+  }, [initial])  // eslint-disable-line react-hooks/exhaustive-deps
 
   async function send(question?: string) {
     const text = (question ?? input).trim()

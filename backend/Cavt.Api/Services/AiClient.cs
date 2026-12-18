@@ -34,5 +34,18 @@ public class AiClient(HttpClient http)
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return null; }
     }
 
+    // For the admin page: is the AI service reachable, and how long did it take to answer.
+    public async Task<(bool Up, long Ms)> HealthAsync()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            var res = await http.GetAsync("/health", cts.Token);
+            return (res.IsSuccessStatusCode, sw.ElapsedMilliseconds);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return (false, sw.ElapsedMilliseconds); }
+    }
+
     record EmbedResponse(List<float[]> Vectors);
 }

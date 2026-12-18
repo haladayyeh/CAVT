@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { api, setUnauthorizedHandler, tokenSecondsLeft, type DemoUser, type Session } from './api'
+import { Admin } from './Admin'
 import { Approvals } from './Approvals'
 import { Audit } from './Audit'
 import { Chat } from './Chat'
@@ -10,9 +11,10 @@ import { DocumentPanel } from './DocumentPanel'
 import { Explorer } from './Explorer'
 import { Filing } from './Filing'
 import { Followups } from './Followups'
+import { Partners } from './Partners'
 import { LangProvider, LangToggle, useLang } from './i18n'
 
-type Tab = 'home' | 'ask' | 'docs' | 'followups' | 'filing' | 'approvals' | 'audit'
+type Tab = 'home' | 'ask' | 'docs' | 'partners' | 'followups' | 'filing' | 'approvals' | 'audit' | 'admin'
 const SESSION_KEY = 'cavt.session'
 
 // The token lives in sessionStorage: it survives a reload, is gone when the tab closes, and is dropped when it expires.
@@ -33,6 +35,7 @@ function Shell() {
   const [notice, setNotice] = useState('')
   const [tab, setTab] = useState<Tab>('home')
   const [open, setOpen] = useState<{ id: string; page?: number } | null>(null)
+  const [ask, setAsk] = useState<string | undefined>()
   const main = useRef<HTMLElement>(null)
 
   const setSession = (s: Session | null) => {
@@ -69,10 +72,14 @@ function Shell() {
     ['home', t.tabHome, 'M3 12l9-8 9 8M5 10v10h14V10'],
     ['ask', t.tabAsk, 'M4 5h16v11H8l-4 4z'],
     ['docs', t.tabDocs, 'M6 3h9l5 5v13H6zM14 3v6h6'],
+    ['partners', t.tabPartners, 'M8 11l3 3 5-5M3 12l4-4 3 1 4-3 3 1 4 4-5 6H8z'],
     ['followups', t.tabFollowups, 'M12 7v5l3 3M12 3a9 9 0 100 18 9 9 0 000-18z'],
     ['filing', t.tabFiling, 'M3 7h6l2 2h10v11H3z'],
     ['approvals', t.tabApprovals, 'M5 12l4 4 10-10'],
-    ...(session.role === 'admin' ? [['audit', t.tabAudit, 'M4 19h16M7 16V9m5 7V5m5 11v-4'] as [Tab, string, string]] : []),
+    ...(session.role === 'admin' ? [
+      ['audit', t.tabAudit, 'M4 19h16M7 16V9m5 7V5m5 11v-4'],
+      ['admin', t.tabAdmin, 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'],
+    ] as [Tab, string, string][] : []),
   ]
 
   return (
@@ -112,12 +119,14 @@ function Shell() {
       <main ref={main} className="flex min-h-0 min-w-0 flex-1 flex-col p-4 md:p-6">
         <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col">
           {tab === 'home' && <Dashboard session={session} onOpen={openDoc} go={setTab} />}
-          {tab === 'ask' && <Chat key={session.username} session={session} onOpen={openDoc} />}
+          {tab === 'ask' && <Chat key={session.username} session={session} onOpen={openDoc} initial={ask} onInitialSent={() => setAsk(undefined)} />}
           {tab === 'docs' && <Explorer session={session} onOpen={openDoc} />}
+          {tab === 'partners' && <Partners session={session} onOpen={openDoc} onAsk={q => { setAsk(q); setTab('ask') }} />}
           {tab === 'followups' && <Followups session={session} onOpen={openDoc} />}
           {tab === 'filing' && <Filing session={session} />}
           {tab === 'approvals' && <Approvals session={session} />}
           {tab === 'audit' && session.role === 'admin' && <Audit session={session} />}
+          {tab === 'admin' && session.role === 'admin' && <Admin session={session} />}
         </div>
       </main>
       {open && <DocumentPanel key={open.id} session={session} id={open.id} page={open.page} onClose={() => setOpen(null)} onOpen={id => setOpen({ id })} />}

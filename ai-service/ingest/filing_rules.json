@@ -1,0 +1,127 @@
+{
+  "_how_to": [
+    "These are the rules of the classification guide, document D77 (read it with: python -m ingest.index --show D77).",
+    "A rule is used when at least min_matches of its keywords are in the title or the text of the new document.",
+    "A field left out keeps the value taken from the 5 most similar approved documents.",
+    "If D77 changes, change this file and run: python -m ingest.filing",
+    "tags are the tags of the guide D77; the PostgreSQL path (ingest.py) puts them in the payload of the filing action."
+  ],
+  "rules": [
+    {
+      "name": "D77: تقرير تدريب",
+      "keywords": [
+        "تقرير تدريب",
+        "تقرير برنامج",
+        "تقرير دورة",
+        "ملاحظات زيارة ميدانية",
+        "زيارة ميدانية",
+        "training report"
+      ],
+      "min_matches": 1,
+      "department": "التدريب",
+      "folder": "SharedFolders/Training/Reports",
+      "level": 1,
+      "owner": "مدير التدريب",
+      "tags": [
+        "تدريب",
+        "تقرير"
+      ]
+    },
+    {
+      "name": "D77: مقارنة عروض أسعار أو عطاء",
+      "keywords": [
+        "مقارنة عروض",
+        "عروض اسعار",
+        "عطاء",
+        "ترسية",
+        "tender",
+        "quotation comparison"
+      ],
+      "min_matches": 1,
+      "department": "المشتريات",
+      "folder": "SharedFolders/Procurement/Tenders",
+      "level": 2,
+      "owner": "مدير المشتريات",
+      "tags": [
+        "مشتريات",
+        "عطاء"
+      ]
+    },
+    {
+      "name": "D77: نموذج إجازة أو طلب موظف فيه بيانات شخصية",
+      "keywords": [
+        "طلب إجازة",
+        "نموذج إجازة",
+        "رقم الموظف",
+        "بيانات شخصية",
+        "leave request",
+        "leave form"
+      ],
+      "min_matches": 1,
+      "department": "الموارد البشرية",
+      "folder": "SharedFolders/HR/Forms",
+      "level": 2,
+      "owner": "مدير الموارد البشرية",
+      "tags": [
+        "موارد بشرية",
+        "نموذج"
+      ]
+    },
+    {
+      "name": "D77: مذكرة تفاهم أو اتفاقية شراكة",
+      "keywords": [
+        "مذكرة تفاهم",
+        "اتفاقية شراكة",
+        "memorandum of understanding",
+        "mou"
+      ],
+      "min_matches": 1,
+      "department": "البرامج والشراكات",
+      "folder": "SharedFolders/Programs/Partners",
+      "level": 2,
+      "owner": "مدير البرامج والشراكات",
+      "tags": [
+        "شراكة",
+        "اتفاقية"
+      ]
+    },
+    {
+      "name": "D77: تقرير نظام أو نسخ احتياطي",
+      "keywords": [
+        "نسخ احتياطي",
+        "النسخ الاحتياطي",
+        "backup report",
+        "backup",
+        "تقرير نظام",
+        "system report"
+      ],
+      "min_matches": 1,
+      "department": "تقنية المعلومات",
+      "folder": "SharedFolders/IT/Reports",
+      "level": 2,
+      "owner": "مدير تقنية المعلومات",
+      "tags": [
+        "تقنية معلومات",
+        "تقرير"
+      ]
+    },
+    {
+      "name": "D77: جدول امتحانات",
+      "keywords": [
+        "جدول امتحانات",
+        "جدول الامتحانات",
+        "exam schedule",
+        "exam timetable"
+      ],
+      "min_matches": 1,
+      "department": "شؤون الطلبة",
+      "folder": "SharedFolders/StudentAffairs/Exams",
+      "level": 0,
+      "owner": "رئيس شؤون الطلبة",
+      "tags": [
+        "امتحانات",
+        "طلبة"
+      ]
+    }
+  ]
+}

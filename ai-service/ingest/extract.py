@@ -1,0 +1,338 @@
+# ai-service/ingest/extract.py
+"""Read .docx and .pdf files into pages of text (Data & Indexing, Task 2).
+
+    extract_pages(path) -> [{"page": 1, "text": "...", "ocr_conf": None,
+                             "needs_ocr": False, "has_images": False}]
+
+needs_ocr is True when a page has fewer than 20 non-space characters. A short
+.docx page with no pictures is not marked: there is nothing on it to OCR.
+
+Needs python-docx, plus pdftotext and pdfimages (poppler-utils).
+
+Run from the ai-service folder:
+    python -m ingest.extract FILE
+    python -m ingest.extract --manifest ../CAVT_Dummy_Dataset/manifest.csv
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import os
+import re
+import subprocess
+import sys
+import unicodedata
+import zipfile
+import zlib
+from pathlib import Path
+
+from docx import Document
+from docx.enum.section import WD_SECTION
+from docx.opc.exceptions import PackageNotFoundError
+from docx.oxml.ns import qn
+from docx.table import Table
+
+MIN_CHARS = 20
+TIMEOUT_SECONDS = 120
+SUPPORTED = (".docx", ".pdf")
+PAGE_BREAK = "\f"
+# control characters, and the invisible direction marks pdftotext puts around Arabic
+JUNK = re.compile("[\x00-\x08\x0b-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+# Some PDFs give the lam-alef glyph reversed: "الإجراء" comes out as "اإلجراء"
+BROKEN_LAM_ALEF = re.compile("ا[أإآ]ل")
+# placeholder kept while reading a .docx, to know which page each picture is on
+IMAGE_MARK = re.compile("\ue000([^\ue001]*)\ue001")
+IMAGE_TAGS = (qn("a:blip"), "{urn:schemas-microsoft-com:vml}imagedata")
+FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
+
+
+def extract_pages(path: str | os.PathLike) -> list[dict]:
+    """Raises ValueError (not allowed / unsupported), FileNotFoundError or RuntimeError."""
+    path = check_allowed(path)
+    if not path.is_file():
+        raise FileNotFoundError(f"not a file: {path.name}")
+    suffix = path.suffix.lower()
+    if suffix == ".pdf":
+        texts = _pdf_texts(path)
+        pictured = _pdf_image_pages(path)
+        pages = [(text, number in pictured) for number, text in enumerate(texts, start=1)]
+    elif suffix == ".docx":
+        pages = [(IMAGE_MARK.sub("", text), bool(IMAGE_MARK.search(text)))
+                 for text in _docx_raw_pages(_open_docx(path))]
+    else:
+        raise ValueError(f"unsupported file type: {path.suffix or '(none)'}")
+    return [_page(number, clean_text(text), has_images, suffix)
+            for number, (text, has_images) in enumerate(pages, start=1)]
+
+
+def docx_page_images(path: str | os.PathLike) -> dict[int, list[tuple[str, bytes]]]:
+    """{page number: [(file suffix, picture bytes)]} for pictures stored inside a .docx.
+
+    Linked (external) pictures are never fetched.
+    """
+    document = _open_docx(check_allowed(path))
+    pictures: dict[int, list[tuple[str, bytes]]] = {}
+    for number, text in enumerate(_docx_raw_pages(document), start=1):
+        for rel_id in IMAGE_MARK.findall(text):
+            part = document.part.related_parts.get(rel_id)
+            if part is not None:
+                suffix = Path(str(part.partname)).suffix.lower()
+                pictures.setdefault(number, []).append((suffix, part.blob))
+    return pictures
+
+
+def check_allowed(path: str | os.PathLike) -> Path:
+    """Block answer_key and _answer_key, also through '..', symlinks or letter case."""
+    path = Path(path)
+    resolved = path.resolve()
+    for candidate in (path.absolute(), resolved):
+        if any("answer_key" in part.casefold() for part in candidate.parts):
+            raise ValueError("refusing to read from answer_key")
+    return resolved
+
+
+def has_broken_lam_alef(text: str) -> bool:
+    """True if a PDF text layer shows reversed lam-alef; "لا" is then unreliable too."""
+    return bool(BROKEN_LAM_ALEF.search(text))
+
+
+def clean_text(text: str) -> str:
+    text = JUNK.sub("", unicodedata.normalize("NFKC", text))
+    return "\n".join(line.rstrip() for line in text.split("\n")).strip("\n")
+
+
+def _page(number: int, text: str, has_images: bool, suffix: str) -> dict:
+    short = len("".join(text.split())) < MIN_CHARS
+    needs_ocr = short and (has_images or suffix != ".docx")
+    return {"page": number, "text": text, "ocr_conf": None,
+            "needs_ocr": needs_ocr, "has_images": has_images}
+
+
+# ---- PDF ----
+
+def _run_tool(command: list[str]) -> str:
+    try:
+        result = subprocess.run(command, capture_output=True, timeout=TIMEOUT_SECONDS)
+    except FileNotFoundError:
+        raise RuntimeError(f"{command[0]} not found: sudo apt install poppler-utils") from None
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"{command[0]} timed out") from None
+    if result.returncode != 0:
+        raise RuntimeError(f"{command[0]} could not read the PDF")
+    return result.stdout.decode("utf-8", "replace")
+
+
+def _pdf_texts(path: Path) -> list[str]:
+    command = ["pdftotext", "-layout", "-enc", "UTF-8", str(path), "-"]
+    pages = _run_tool(command).split(PAGE_BREAK)
+    if len(pages) > 1 and not pages[-1].strip():
+        pages.pop()  # pdftotext ends every page with a form feed
+    return pages
+
+
+def _pdf_image_pages(path: Path) -> set[int]:
+    rows = (line.split() for line in _run_tool(["pdfimages", "-list", str(path)]).splitlines())
+    return {int(row[0]) for row in rows if row and row[0].isdigit()}
+
+
+# ---- Word ----
+
+def _open_docx(path: Path):
+    try:
+        return Document(str(path))
+    # damaged zip data raises zlib.error, damaged XML raises lxml's SyntaxError subclass
+    except (PackageNotFoundError, zipfile.BadZipFile, zlib.error, SyntaxError, KeyError):
+        raise RuntimeError(f"not a valid .docx file: {path.name}") from None
+
+
+def _docx_raw_pages(document) -> list[str]:
+    """One string per page, still holding the picture marks."""
+    sections = list(document.sections)
+    ended_sections = 0
+    parts: list[str] = []
+    for block in _blocks(document.element.body):
+        if block.tag == qn("w:tbl"):
+            marks = "".join(_image_mark(n) for n in block.iter(*IMAGE_TAGS) if not _skip(n))
+            parts.append(_table_text(Table(block, document._body)) + marks)
+            continue
+        if parts and _has_page_break_before(block):
+            parts.append(PAGE_BREAK)
+        parts.append(_paragraph_text(block))
+        if block.find(f"{qn('w:pPr')}/{qn('w:sectPr')}") is not None:
+            ended_sections += 1
+            same_page = (WD_SECTION.CONTINUOUS, WD_SECTION.NEW_COLUMN)
+            if (ended_sections < len(sections)
+                    and sections[ended_sections].start_type not in same_page):
+                parts.append(PAGE_BREAK)
+
+    pages = "\n".join(parts).split(PAGE_BREAK)
+    while len(pages) > 1 and not pages[-1].strip():
+        pages.pop()  # a break at the very end adds no page
+    return pages
+
+
+def _blocks(container):
+    """Paragraphs and tables in document order, including those in content controls."""
+    for child in container:
+        if child.tag in (qn("w:p"), qn("w:tbl")):
+            yield child
+        elif child.tag in (qn("w:sdt"), qn("w:sdtContent"), qn("w:customXml")):
+            yield from _blocks(child)
+
+
+def _has_page_break_before(paragraph) -> bool:
+    flag = paragraph.find(f"{qn('w:pPr')}/{qn('w:pageBreakBefore')}")
+    return flag is not None and flag.get(qn("w:val")) not in ("0", "false")
+
+
+def _skip(node) -> bool:
+    """Tab-stop settings, and the duplicate copy Word keeps for text boxes and drawings."""
+    return (node.getparent().tag == qn("w:tabs")
+            or any(a.tag == FALLBACK for a in node.iterancestors()))
+
+
+def _image_mark(node) -> str:
+    rel_id = node.get(qn("r:embed")) or node.get(qn("r:id")) or node.get(qn("r:link")) or ""
+    return f"\ue000{rel_id}\ue001"
+
+
+def _paragraph_text(paragraph) -> str:
+    """Text of one paragraph; a manual page break becomes PAGE_BREAK."""
+    out = []
+    tags = [qn(t) for t in ("w:t", "w:tab", "w:br", "w:cr", "w:noBreakHyphen")]
+    for node in paragraph.iter(*tags, *IMAGE_TAGS):
+        if _skip(node):
+            continue
+        if node.tag == qn("w:t"):
+            out.append(node.text or "")
+        elif node.tag == qn("w:tab"):
+            out.append("\t")
+        elif node.tag == qn("w:noBreakHyphen"):
+            out.append("-")
+        elif node.tag in IMAGE_TAGS:
+            out.append(_image_mark(node))
+        else:
+            out.append(PAGE_BREAK if node.get(qn("w:type")) == "page" else "\n")
+    return "".join(out)
+
+
+def _cell_text(cell) -> str:
+    texts = (_table_text(Table(b, cell)) if b.tag == qn("w:tbl") else _paragraph_text(b)
+             for b in _blocks(cell._tc))
+    return " ".join(IMAGE_MARK.sub("", " ".join(texts)).split())  # one line
+
+
+def _table_text(table: Table) -> str:
+    """One line per data row: "Column: Value | Column: Value" (first row = column names)."""
+    rows = [row.cells for row in table.rows]
+    if not rows:
+        return ""
+    header = [_cell_text(cell) for cell in rows[0]]
+    lines = []
+    for cells in rows[1:]:
+        parts = []
+        for i, cell in enumerate(cells):
+            if i and cell._tc is cells[i - 1]._tc:
+                continue  # a merged cell is listed once
+            value = _cell_text(cell)
+            if value:
+                name = header[i] if i < len(header) else ""
+                parts.append(f"{name}: {value}" if name else value)
+        if parts:
+            lines.append(" | ".join(parts))
+    # no data rows: keep the only row
+    return "\n".join(lines) or " | ".join(dict.fromkeys(name for name in header if name))
+
+
+# ---- command line ----
+
+def _locate(folder: Path, names: list[str]) -> tuple[str | None, Path | None]:
+    """(listed name, existing file). Paths may start at the dataset folder or its parent."""
+    for name in names:
+        relative = name.replace("\\", "/")
+        for base in (folder, folder.parent):
+            if (base / relative).is_file():
+                return name, base / relative
+    return (names[0] if names else None), None
+
+
+def check_manifest(manifest: str | os.PathLike, verbose: bool = False) -> int:
+    """Read every .docx / .pdf listed in manifest.csv, and nothing else. Writes nothing."""
+    manifest = check_allowed(manifest)
+    if not manifest.is_file():
+        print(f"manifest not found: {manifest.name} "
+              "(from ai-service use --manifest ../CAVT_Dummy_Dataset/manifest.csv)")
+        return 2
+    with manifest.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        columns = reader.fieldnames or []
+        rows = list(reader)
+
+    entries = []
+    for line, row in enumerate(rows, start=2):
+        values = [v.strip() for v in row.values() if isinstance(v, str)]
+        if any("answer_key" in v.casefold() for v in values):
+            continue  # answer_key rows are ignored, never opened
+        names = [v for v in values if v.lower().endswith(SUPPORTED)]
+        entries.append((line, *_locate(manifest.parent, names)))
+
+    if not any(path for _, _, path in entries):
+        listed = [name for _, name, _ in entries if name]
+        if listed:
+            print(f"none of the {len(listed)} .docx/.pdf files listed in {manifest.name} "
+                  f"were found; first one: {listed[0]}")
+        else:
+            print(f"no .docx or .pdf path in {manifest.name}; "
+                  f"columns are: {', '.join(columns) or '(none)'}")
+        return 2
+
+    counts = {".docx": 0, ".pdf": 0}
+    ocr, broken, failed = [], [], []
+    for line, name, path in entries:
+        if path is None:
+            failed.append(f"line {line}: " + (f"file not found: {name}" if name
+                                              else "no .docx or .pdf path"))
+            continue
+        try:
+            pages = extract_pages(path)
+        except (OSError, ValueError, RuntimeError) as error:
+            failed.append(f"line {line} ({name}): {error}")
+            continue
+        counts[path.suffix.lower()] += 1
+        if any(p["needs_ocr"] for p in pages):
+            ocr.append(name)
+        if any(has_broken_lam_alef(p["text"]) for p in pages):
+            broken.append(name)
+
+    print(f"rows: {len(entries)} | docx: {counts['.docx']} | pdf: {counts['.pdf']} | "
+          f"need OCR: {len(ocr)} | broken Arabic: {len(broken)} | failed: {len(failed)}")
+    if verbose:
+        for label, items in (("OCR   ", ocr), ("BROKEN", broken), ("FAIL  ", failed)):
+            for item in items:
+                print(" ", label, item, file=sys.stderr)
+    return 1 if failed else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Extract text pages from .docx and .pdf")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("file", nargs="?")
+    target.add_argument("--manifest")
+    parser.add_argument("-v", "--verbose", action="store_true",
+                        help="with --manifest: list the files behind the counts")
+    args = parser.parse_args(argv)
+    try:
+        if args.manifest:
+            return check_manifest(args.manifest, args.verbose)
+        pages = extract_pages(args.file)
+    except (OSError, ValueError, RuntimeError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    for page in pages:
+        print(f"--- page {page['page']} (needs_ocr={page['needs_ocr']}, "
+              f"has_images={page['has_images']}) ---\n{page['text']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

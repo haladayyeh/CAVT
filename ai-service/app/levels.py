@@ -27,6 +27,9 @@ _YEAR = re.compile(r"^(19|20)\d\d$")
 MIN_COVERAGE = 0.34          # any answer at all
 EXPLAIN_MIN_COVERAGE = 0.2   # explain / compare questions are worded loosely; the LLM still says "not found" if needed
 CLEAR_COVERAGE = 0.5         # one sentence is enough (level 1)
+# Meaning, not words: cosine(question, best result) with bge-m3. Lets "lab equipment tender winner" reach the
+# Arabic award letter. Set at 0.5, a round value above every "must answer no evidence" question measured (max 0.474).
+MIN_SIMILARITY = 0.5
 MIN_SENTENCE_WORDS = 3
 
 
@@ -105,8 +108,11 @@ def detect_conflict(question: str, hits: list[dict]) -> list[int] | None:
     return None
 
 
-def choose_level(question: str, hits: list[dict], llm_available: bool) -> tuple[int, str]:
-    """(level, reason). The user never sees this; it only decides how much work to do."""
+def choose_level(question: str, hits: list[dict], llm_available: bool,
+                 similarity=None) -> tuple[int, str]:
+    """(level, reason). The user never sees this; it only decides how much work to do.
+    similarity: optional zero-argument function -> cosine(question, best result). Only called when the words
+    alone are not enough, because it costs one embedding on CPU."""
     q = normalize(question)
     if _FOLLOWUP.search(q):
         return 0, "followups"
@@ -118,7 +124,11 @@ def choose_level(question: str, hits: list[dict], llm_available: bool) -> tuple[
     coverage = best[0]["coverage"] if best else 0.0
     explain = bool(_EXPLAIN.search(q))
     if coverage < (EXPLAIN_MIN_COVERAGE if explain else MIN_COVERAGE):
-        return 0, "no_evidence"                      # nothing in the results is about the question
+        sim = similarity() if similarity else None
+        if sim is None or sim < MIN_SIMILARITY:
+            return 0, "no_evidence"                  # nothing in the results is about the question
+        # same meaning, different words (other language, dialect): no sentence to quote
+        return (2, "semantic_match") if llm_available else (0, "semantic_match")
     if llm_available and (explain or detect_conflict(question, hits)):
         return 2, "needs_synthesis"
     if coverage >= CLEAR_COVERAGE:

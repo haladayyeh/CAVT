@@ -84,7 +84,12 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
     try:
         query_vec = embeddings.embed([req.message])[0]
         hits = await tools.search(expand(req.message), embedding=query_vec, top_k=8)
-        level, reason = levels.choose_level(req.message, hits, llm.available())
+        def similarity():            # cosine(question, best result), only with real embeddings
+            if config.EMBEDDINGS != "bge-m3" or not hits:
+                return None
+            vec = embeddings.embed([hits[0]["text"]])[0]
+            return sum(a * b for a, b in zip(query_vec, vec))
+        level, reason = levels.choose_level(req.message, hits, llm.available(), similarity)
         followups = await tools.followups() if reason == "followups" else None
     finally:
         await tools.aclose()

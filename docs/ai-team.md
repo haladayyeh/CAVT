@@ -53,9 +53,14 @@ Every search returns *something* the user may read, so the agent checks that it 
 
 | Best sentence covers | Answer |
 |---|---|
-| < 0.34 of the question's words (< 0.2 for explain / compare) | uniform "no evidence" answer (same text whether the document is missing or forbidden) |
+| < 0.34 of the question's words (< 0.2 for explain / compare) **and** meaning similarity of the best result < 0.5 | uniform "no evidence" answer (same text whether the document is missing or forbidden) |
+| < 0.34 of the words but similarity ≥ 0.5 (other language, other wording) | LLM answer, or the list of closest documents when there is no LLM |
 | 0.34 to 0.5 | LLM answer, or the list of closest documents when there is no LLM |
 | ≥ 0.5 | the exact sentence (level 1) |
+
+Similarity = cosine(question, best result) with bge-m3, computed only when the words are not enough (one embedding).
+Thresholds come from `ai-service/tools/calibrate.py` on the dummy set and were rounded, not fitted:
+the highest "must say no evidence" question scored 0.474. Check them on the hard set before changing them.
 
 Sentences repeated in two or more documents of the results (letterhead, "synthetic data" notice, signatures)
 are never quoted. Flags (`superseded_source`, ...) describe the **cited** sources only.

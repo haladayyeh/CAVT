@@ -22,14 +22,14 @@ _EXPLAIN = re.compile(r"(اشرح|لخص|قارن|ليش|لماذا|اتفقنا
 _NUM = re.compile(r"\d[\d,]*\d|\d")
 _YEAR = re.compile(r"^(19|20)\d\d$")
 
-# Relevance gate, measured on the CAVT dummy set (31 questions, see docs/ai-team.md "Relevance gate").
-# Below MIN_COVERAGE the best sentence is not about the question: answer "no evidence" instead of a random sentence.
-MIN_COVERAGE = 0.34          # any answer at all
-EXPLAIN_MIN_COVERAGE = 0.2   # explain / compare questions are worded loosely; the LLM still says "not found" if needed
-CLEAR_COVERAGE = 0.5         # one sentence is enough (level 1)
-# Meaning, not words: cosine(question, best result) with bge-m3. Lets "lab equipment tender winner" reach the
-# Arabic award letter. Set at 0.5, a round value above every "must answer no evidence" question measured (max 0.474).
-MIN_SIMILARITY = 0.5
+# Relevance gate (docs/ai-team.md "Relevance gate"). It is only a cheap PRE-FILTER for clearly unrelated results:
+# when something might be relevant, the local LLM reads the passages and answers NO_EVIDENCE if they do not answer.
+# Access control does not depend on it: forbidden documents never reach the AI (filtered in SQL).
+# Words and meaning alone cannot separate "related" from "answers it" (measured: a question with an answer scored
+# 0.303, a forbidden one 0.308), so the floor is low and set on BOTH question sets, old and current users.
+MIN_COVERAGE = 0.25          # share of the question's words in the best sentence
+MIN_SIMILARITY = 0.35        # cosine(question, best result) with bge-m3
+CLEAR_COVERAGE = 0.5         # one sentence is enough (level 1, no LLM)
 MIN_SENTENCE_WORDS = 3
 
 
@@ -123,7 +123,7 @@ def choose_level(question: str, hits: list[dict], llm_available: bool,
     best = best_sentences(question, hits, k=1)
     coverage = best[0]["coverage"] if best else 0.0
     explain = bool(_EXPLAIN.search(q))
-    if coverage < (EXPLAIN_MIN_COVERAGE if explain else MIN_COVERAGE):
+    if coverage < MIN_COVERAGE:
         sim = similarity() if similarity else None
         if sim is None or sim < MIN_SIMILARITY:
             return 0, "no_evidence"                  # nothing in the results is about the question

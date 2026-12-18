@@ -69,9 +69,9 @@ def test_same_meaning_other_words_passes_the_gate():
     q = "lab equipment tender winner"                           # English question, Arabic document
     hit = {"documentId": "d108", "status": "approved", "text": "كتاب ترسية عطاء الأجهزة المخبرية على شركة الميزان."}
     assert choose_level(q, [hit], llm_available=False) == (0, "no_evidence")                      # words only
-    assert choose_level(q, [hit], llm_available=False, similarity=lambda: 0.53) == (0, "semantic_match")
+    assert choose_level(q, [hit], llm_available=False, similarity=lambda: 0.40) == (0, "semantic_match")
     assert choose_level(q, [hit], llm_available=True, similarity=lambda: 0.53) == (2, "semantic_match")
-    assert choose_level(q, [hit], llm_available=True, similarity=lambda: 0.47) == (0, "no_evidence")
+    assert choose_level(q, [hit], llm_available=True, similarity=lambda: 0.30) == (0, "no_evidence")
 
 
 def test_similarity_is_not_computed_when_words_are_enough():

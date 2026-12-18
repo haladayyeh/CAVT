@@ -48,19 +48,20 @@ Files (`ai-service/app/`):
 
 ### Relevance gate (no random answers)
 
-Every search returns *something* the user may read, so the agent checks that it is actually about the question
-(`levels.py`, measured on the 31 dummy-set questions):
+Every search returns *something* the user may read. The gate is only a cheap pre-filter; the local LLM is the judge.
 
-| Best sentence covers | Answer |
+| Best result | Answer |
 |---|---|
-| < 0.34 of the question's words (< 0.2 for explain / compare) **and** meaning similarity of the best result < 0.5 | uniform "no evidence" answer (same text whether the document is missing or forbidden) |
-| < 0.34 of the words but similarity ≥ 0.5 (other language, other wording) | LLM answer, or the list of closest documents when there is no LLM |
-| 0.34 to 0.5 | LLM answer, or the list of closest documents when there is no LLM |
-| ≥ 0.5 | the exact sentence (level 1) |
+| < 0.25 of the question's words **and** meaning similarity < 0.35 | uniform "no evidence" answer at once (same text whether the document is missing or forbidden) |
+| ≥ 0.5 of the words in one sentence | that exact sentence (level 1, no LLM) |
+| anything in between | the LLM reads the top 3 passages and answers, or replies NO_EVIDENCE, which becomes the same uniform answer; without an LLM, the list of closest documents |
 
-Similarity = cosine(question, best result) with bge-m3, computed only when the words are not enough (one embedding).
-Thresholds come from `ai-service/tools/calibrate.py` on the dummy set and were rounded, not fitted:
-the highest "must say no evidence" question scored 0.474. Check them on the hard set before changing them.
+Why the LLM decides: words and meaning alone cannot tell "related" from "answers it". Measured with
+`ai-service/tools/calibrate.py`: a question that has an answer scored similarity 0.303, a forbidden one 0.308.
+The floor was chosen on both question sets (interim users and the dataset's 8 users) so that every question that
+has an answer reaches the LLM. This is safe because access control happens before: forbidden documents are
+filtered in SQL and never reach the AI (`tests/security/check_access.py`: 1064/1064, 0 leaks).
+Cost: more questions use the LLM (~20 to 30 s on CPU), hence the streaming request.
 
 Sentences repeated in two or more documents of the results (letterhead, "synthetic data" notice, signatures)
 are never quoted. Flags (`superseded_source`, ...) describe the **cited** sources only.

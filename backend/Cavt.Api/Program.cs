@@ -13,6 +13,8 @@ builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(cfg.GetConnectionSt
 builder.Services.AddSingleton<JwtService>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<SearchService>();
+builder.Services.AddScoped<DocumentIndex>();
+builder.Services.AddSingleton<FilingService>();
 builder.Services.AddHttpClient<AiClient>(c =>
 {
     c.BaseAddress = new Uri(cfg["Ai:BaseUrl"]!);
@@ -28,7 +30,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(cfg["Jwt:Key"]!)),
     });
 builder.Services.AddAuthorization();
-builder.Services.AddControllers();
+// Plain empty 404/403 bodies: a ProblemDetails body carries a per-request traceId, so the answer for a
+// restricted document would differ from the answer for a missing one. Identical answers hide existence.
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(o => o.SuppressMapClientErrors = true);
 builder.Services.AddOpenApi();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(cfg["Cors:Origin"] ?? "http://localhost:5173").AllowAnyHeader().AllowAnyMethod()

@@ -12,7 +12,7 @@ public class AuditService(AppDbContext db)
         {
             Username = username,
             Action = action,
-            Details = details is null ? null : JsonSerializer.Serialize(details),
+            Details = details is null ? null : JsonSerializer.Serialize(details, Json.Options),
         });
         await db.SaveChangesAsync();
     }

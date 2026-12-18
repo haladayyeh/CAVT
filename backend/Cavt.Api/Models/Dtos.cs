@@ -23,3 +23,8 @@ public record SearchHit(
     string Classification, DateOnly? DocDate, int? Page, string Text, float? OcrConfidence, double Score);
 
 public record ProposeActionRequest(string Type, Guid? DocumentId, System.Text.Json.JsonElement Payload);
+
+public record FilingSuggestRequest(string? Title, string? Text);
+
+// Reviewer's final decision for a filing proposal (approve as is, or override any field).
+public record FilingDecision(string? SuggestedFolder, string? Department, string? Owner, int? Level, string[]? Tags);

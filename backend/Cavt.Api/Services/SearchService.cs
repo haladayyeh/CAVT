@@ -9,6 +9,8 @@ using NpgsqlTypes;
 namespace Cavt.Api.Services;
 
 // Hybrid search = keyword (Postgres full text on normalized Arabic/English) + vector (pgvector),
+// Keyword part matches ANY word of the question (OR), ranked by how many and how often words match,
+// so a dialect word or a typo in one word does not make the whole query miss.
 // merged with Reciprocal Rank Fusion. The permission filter is inside the SQL,
 // so restricted chunks never leave the database for an unauthorized user.
 public class SearchService(AppDbContext db)
@@ -25,14 +27,14 @@ public class SearchService(AppDbContext db)
           AND (@status::text IS NULL OR d.status = @status)
         """;
 
-    public async Task<List<SearchHit>> SearchAsync(SearchRequest req, string role)
+    public async Task<List<SearchHit>> SearchAsync(SearchRequest req, string role, string? dept)
     {
         var k = Math.Clamp(req.TopK, 1, 50);
         var keyword = await RunAsync($"""
-            {Select}, plainto_tsquery('simple', ar_normalize(@q)) query
+            {Select}, CAST(replace(plainto_tsquery('simple', ar_normalize(@q))::text, ' & ', ' | ') AS tsquery) query
             WHERE c.tsv @@ query AND {Filters}
             ORDER BY ts_rank(c.tsv, query) DESC LIMIT @k
-            """, req, role, k * 2);
+            """, req, role, dept, k * 2);
 
         var vector = new List<SearchHit>();
         if (req.Embedding is { Length: > 0 })
@@ -40,7 +42,7 @@ public class SearchService(AppDbContext db)
                 {Select}
                 WHERE c.embedding IS NOT NULL AND {Filters}
                 ORDER BY c.embedding <=> @emb::vector LIMIT @k
-                """, req, role, k * 2);
+                """, req, role, dept, k * 2);
 
         // Reciprocal Rank Fusion
         var scores = new Dictionary<long, (SearchHit Hit, double Score)>();
@@ -56,7 +58,7 @@ public class SearchService(AppDbContext db)
             .Select(x => x.Hit with { Score = Math.Round(x.Score, 5) }).ToList();
     }
 
-    async Task<List<SearchHit>> RunAsync(string sql, SearchRequest req, string role, int k)
+    async Task<List<SearchHit>> RunAsync(string sql, SearchRequest req, string role, string? dept, int k)
     {
         var conn = (NpgsqlConnection)db.Database.GetDbConnection();
         if (conn.State != System.Data.ConnectionState.Open) await conn.OpenAsync();
@@ -64,6 +66,7 @@ public class SearchService(AppDbContext db)
         await using var cmd = new NpgsqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("q", req.Query);
         cmd.Parameters.AddWithValue("role", role);
+        cmd.Parameters.Add(new NpgsqlParameter("dept", NpgsqlDbType.Text) { Value = (object?)dept ?? DBNull.Value });
         cmd.Parameters.AddWithValue("k", k);
         cmd.Parameters.Add(new NpgsqlParameter("source", NpgsqlDbType.Text) { Value = (object?)req.Source ?? DBNull.Value });
         cmd.Parameters.Add(new NpgsqlParameter("status", NpgsqlDbType.Text) { Value = (object?)req.Status ?? DBNull.Value });

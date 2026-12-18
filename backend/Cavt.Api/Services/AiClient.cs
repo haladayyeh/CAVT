@@ -7,11 +7,11 @@ namespace Cavt.Api.Services;
 // can call back into /internal/* and get ONLY what this user is allowed to see.
 public class AiClient(HttpClient http)
 {
-    public async Task<ChatResponse> ChatAsync(ChatRequest req, string userJwt, string username, string role)
+    public async Task<ChatResponse> ChatAsync(ChatRequest req, string userJwt, string username, string role, string? department)
     {
         using var msg = new HttpRequestMessage(HttpMethod.Post, "/chat")
         {
-            Content = JsonContent.Create(new { message = req.Message, history = req.History ?? [], username, role }),
+            Content = JsonContent.Create(new { message = req.Message, history = req.History ?? [], username, role, department }),
         };
         msg.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userJwt);
 
@@ -20,4 +20,19 @@ public class AiClient(HttpClient http)
         return await res.Content.ReadFromJsonAsync<ChatResponse>()
                ?? new ChatResponse("", [], ["ai_service_error"], []);
     }
+
+    // Best effort: vectors for newly uploaded text, so it is found by meaning as well as by keyword.
+    public async Task<List<float[]>?> EmbedAsync(List<string> texts)
+    {
+        try
+        {
+            var res = await http.PostAsJsonAsync("/embed", new { texts });
+            if (!res.IsSuccessStatusCode) return null;
+            var body = await res.Content.ReadFromJsonAsync<EmbedResponse>();
+            return body?.Vectors;
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return null; }
+    }
+
+    record EmbedResponse(List<float[]> Vectors);
 }

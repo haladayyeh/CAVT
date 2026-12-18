@@ -1,0 +1,63 @@
+{
+  "guide": "دليل تصنيف وحفظ الوثائق (QA-D77, v1, 2026-04-01)",
+  "generalRule": "لا تُعتمد أي وثيقة جديدة ولا تُنقل أي وثيقة إلا بعد مراجعة المسؤول المذكور وموافقته.",
+  "rules": [
+    {
+      "id": "training_report",
+      "guideLine": "تقرير تدريب ← SharedFolders/Training/Reports ← المسؤول: مدير التدريب ← السرية 1 ← الوسوم: تدريب، تقرير.",
+      "folder": "SharedFolders/Training/Reports", "department": "Training", "owner": "مدير التدريب",
+      "level": 1, "tags": ["تدريب", "تقرير"],
+      "keywords": ["تدريب", "تدريبي", "التدريب", "متدرب", "المتدربين", "دوره", "دفعه", "برنامج", "ميكاترونكس", "زياره ميدانيه",
+                   "training", "trainee", "trainees", "cohort", "course", "workshop", "internship"],
+      "requires": ["تقرير", "ملاحظات", "report", "summary", "evaluation", "تقييم"]
+    },
+    {
+      "id": "quotation_tender",
+      "guideLine": "مقارنة عروض أسعار أو عطاء ← SharedFolders/Procurement/Tenders ← المسؤول: مدير المشتريات ← السرية 2 ← الوسوم: مشتريات، عطاء.",
+      "folder": "SharedFolders/Procurement/Tenders", "department": "Procurement", "owner": "مدير المشتريات",
+      "level": 2, "tags": ["مشتريات", "عطاء"],
+      "keywords": ["عروض اسعار", "عرض سعر", "عروض", "عطاء", "مناقصه", "مقارنه", "مورد", "الموردين", "توريد", "شراء",
+                   "quotation", "quotations", "quote", "tender", "bid", "supplier", "vendor", "rfq", "purchase"]
+    },
+    {
+      "id": "hr_personal_form",
+      "guideLine": "نموذج إجازة أو طلب موظف يحوي بيانات شخصية ← SharedFolders/HR/Forms ← المسؤول: مدير الموارد البشرية ← السرية 2 ← الوسوم: موارد بشرية، نموذج.",
+      "folder": "SharedFolders/HR/Forms", "department": "HR", "owner": "مدير الموارد البشرية",
+      "level": 2, "tags": ["موارد بشريه", "نموذج"],
+      "keywords": ["اجازه", "طلب موظف", "بيانات شخصيه", "الرقم الوطني", "رقم وطني", "راتب", "مغادره", "الموظف",
+                   "leave", "vacation", "employee request", "personal data", "national id", "salary"]
+    },
+    {
+      "id": "partnership_mou",
+      "guideLine": "مذكرة تفاهم أو اتفاقية شراكة ← SharedFolders/Programs/Partners ← المسؤول: مدير البرامج والشراكات ← السرية 2 ← الوسوم: شراكة، اتفاقية.",
+      "folder": "SharedFolders/Programs/Partners", "department": "Programs", "owner": "مدير البرامج والشراكات",
+      "level": 2, "tags": ["شراكه", "اتفاقيه"],
+      "keywords": ["مذكره تفاهم", "اتفاقيه", "شراكه", "الشريك", "شريك", "تعاون",
+                   "mou", "memorandum", "agreement", "partnership", "partner", "cooperation"]
+    },
+    {
+      "id": "it_system_report",
+      "guideLine": "تقرير نظام أو نسخ احتياطي ← SharedFolders/IT/Reports ← المسؤول: مدير تقنية المعلومات ← السرية 2 ← الوسوم: تقنية معلومات، تقرير.",
+      "folder": "SharedFolders/IT/Reports", "department": "IT", "owner": "مدير تقنية المعلومات",
+      "level": 2, "tags": ["تقنيه معلومات", "تقرير"],
+      "keywords": ["نسخ احتياطي", "النسخ الاحتياطي", "خادم", "الخوادم", "سيرفر", "نظام", "شبكه",
+                   "backup", "server", "servers", "system", "network", "restore", "storage", "uptime"]
+    },
+    {
+      "id": "exam_schedule",
+      "guideLine": "جدول امتحانات ← SharedFolders/StudentAffairs/Exams ← المسؤول: رئيس شؤون الطلبة ← السرية 0 ← الوسوم: امتحانات، طلبة.",
+      "folder": "SharedFolders/StudentAffairs/Exams", "department": "StudentAffairs", "owner": "رئيس شؤون الطلبه",
+      "level": 0, "tags": ["امتحانات", "طلبه"],
+      "keywords": ["امتحان", "امتحانات", "جدول امتحانات", "الفصل الاول", "الفصل الثاني", "قاعه", "طلبه", "الطلاب",
+                   "exam", "exams", "examination", "schedule", "semester", "students"]
+    },
+    {
+      "id": "official_correspondence",
+      "guideLine": "المراسلات الرسمية الواردة والصادرة ← تبقى في الديوان ولا تُنقل ← المسؤول: مسؤول الديوان.",
+      "folder": "DIWAN (stays in DIWAN, not moved)", "department": null, "owner": "مسؤول الديوان",
+      "level": null, "tags": ["مراسلات"],
+      "keywords": ["حضره", "المحترم", "المحترمين", "تحيه طيبه", "رقم الكتاب", "الموضوع", "وتفضلوا بقبول",
+                   "dear", "sincerely", "ref no", "subject"]
+    }
+  ]
+}

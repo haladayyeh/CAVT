@@ -1,3 +1,8 @@
 @import "tailwindcss";
 
 body { @apply bg-slate-50 text-slate-900; font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; }
+
+/* Tailwind v4 borders default to currentColor: use a light grey everywhere unless a class says otherwise. */
+@layer base {
+  *, ::before, ::after { border-color: var(--color-slate-200); }
+}

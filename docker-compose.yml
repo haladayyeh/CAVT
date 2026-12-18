@@ -24,6 +24,9 @@ services:
       Internal__Key: ${INTERNAL_KEY}
       Ai__BaseUrl: http://ai:8000
       Cors__Origin: http://localhost:8081
+      Uploads__Path: /app/uploads
+    volumes:
+      - uploads:/app/uploads          # staged uploads (our own area, never DIWAN or the shared folders)
     ports: ["8080:8080"]
     depends_on:
       db: { condition: service_healthy }
@@ -54,3 +57,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:

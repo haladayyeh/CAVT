@@ -100,3 +100,18 @@ def test_not_a_version_question_keeps_normal_flow(monkeypatch):
     VERSIONS.clear()
     r = ask(monkeypatch, "قديش بقدر رئيس القسم يوافق عالمشتريات؟", [D01])
     assert "3,000" in r.answer
+
+
+def test_no_evidence_written_in_words_about_the_sources():
+    from app.agent import _says_no_evidence
+    assert _says_no_evidence("لا توجد نتائج تدقيق في المصادر المرفقة، حيث يتناول التقرير فقط ...")
+    assert _says_no_evidence("There is no audit result in the provided sources.")
+    assert not _says_no_evidence("لا يوجد حد أدنى للشراء المباشر حتى 500 دينار [1].")
+    assert not _says_no_evidence("يمنع دخول الهاتف. لا توجد معلومات في المصادر عن عقوبة محددة [1].")
+
+
+def test_conflict_note_names_both_sources():
+    from app.agent import _conflict_note
+    hits = [{"documentId": "a"}, {"documentId": "b"}, {"documentId": "c"}]
+    assert "[1] and [3]" in _conflict_note([0, 2], hits, hits)
+    assert _conflict_note(None, hits, hits) == ""

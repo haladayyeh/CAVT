@@ -78,3 +78,61 @@ def test_similarity_is_not_computed_when_words_are_enough():
     def boom():
         raise AssertionError("embedding should not run")
     assert choose_level(Q, [D01], llm_available=False, similarity=boom) == (1, "clear_sentence")
+
+
+# ---- quantities, and a conflict that a source itself reports ----
+from app.levels import detect_reported_conflict, quantities, split_sentences  # noqa: E402
+
+AR_12 = "القرار الأول: مدة الاتفاقية 12 شهرا تبدأ من 2026-04-01 وتنتهي في 2027-03-31."
+EN_6 = "We confirm that our cooperation runs\nfor 6 months ending 2026-09-30, covering 40 trainees."
+REPORT = ("[طلب توضيح مدة الاتفاقية | Programs | approved | v1 | 2026-06-02]\n"
+          "نشير إلى كتابكم الذي تضمن أن مدة التعاون 6 أشهر، بينما نص محضر الاجتماع\n"
+          "المؤرخ 2026-03-22 على مدة 12 شهرا. نرجو التكرم بتوضيح المدة المعتمدة.")
+
+
+def hit(doc, text, status="approved"):
+    return {"documentId": doc, "text": text, "status": status, "title": doc}
+
+
+def test_quantities_arabic_english_and_money_first():
+    assert quantities(AR_12) == {"month": {"12"}}
+    assert quantities(EN_6) == {"month": {"6"}, "trainee": {"40"}}
+    assert quantities("equipment valued at JOD 15,000 and 15,000 دينار أردني") == {"money": {"15000"}}
+    assert quantities("التاريخ 2026-03-22 والرقم MIN/2026/0015") == {}
+
+
+def test_reported_conflict_across_lines_with_the_other_side():
+    hits = [hit("D10", AR_12), hit("D89", REPORT), hit("D11", EN_6)]
+    assert detect_reported_conflict(hits) == [1, 0]
+
+
+def test_no_reported_conflict_without_a_discrepancy_or_for_shares():
+    # two different values on both sides of "بينما", but nothing says they disagree: two facts, not a conflict
+    plain = "يحق لرئيس القسم الموافقة حتى 3,000 دينار، بينما يوافق المدير المالي حتى 20,000 دينار."
+    assert detect_reported_conflict([hit("D1", plain)]) is None
+    # percentages of a breakdown are not a duration or an amount
+    shares = "نرجو التوضيح: الرواتب 58%، بينما التدريب 22%."
+    assert detect_reported_conflict([hit("D2", shares)]) is None
+    # an old version or a draft never raises a conflict
+    assert detect_reported_conflict([hit("D89", REPORT, "superseded")]) is None
+
+
+def test_chunk_header_is_never_a_sentence():
+    text = "[سياسة كلمات المرور | IT | approved | v2 | 2026-05-01]\nيجب أن تتكون كلمة المرور من 12 حرفا على الأقل."
+    assert split_sentences(text) == ["يجب أن تتكون كلمة المرور من 12 حرفا على الأقل."]
+    glued = "[Backup Plan | IT | approved | v1 | 2026-01-01] Daily backups are kept for 30 days."
+    assert split_sentences(glued) == ["Daily backups are kept for 30 days."]
+
+
+def test_wanted_language():
+    from app.levels import wanted_language
+    assert wanted_language("بدي دليل الموظف بالانجليزي") == "en"
+    assert wanted_language("Employee handbook in English") == "en"
+    assert wanted_language("بدي سياسة الجودة بالعربي") == "ar"
+    assert wanted_language("بدي دليل الموظف") is None
+
+
+def test_subject_line_is_never_quoted():
+    from app.levels import candidate_sentences
+    h = {"text": "الموضوع: طلب توضيح مدة الاتفاقية\nنرجو التكرم بتوضيح المدة المعتمدة خطيا في موعد أقصاه 2026-06-20."}
+    assert candidate_sentences(h, set()) == ["نرجو التكرم بتوضيح المدة المعتمدة خطيا في موعد أقصاه 2026-06-20."]

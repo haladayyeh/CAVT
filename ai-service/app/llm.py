@@ -40,7 +40,7 @@ async def _ollama(system: str, messages: list[dict]) -> str:
             "stream": False,
             "think": False,                 # answer directly, no long reasoning on CPU
             "keep_alive": "30m",            # keep the model loaded between questions
-            "options": {"temperature": 0.1, "num_ctx": 4096, "num_predict": 300},
+            "options": {"temperature": 0.1, "num_ctx": 4096, "num_predict": 250},
         })
         r.raise_for_status()
         return r.json()["message"]["content"]

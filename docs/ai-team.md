@@ -78,6 +78,25 @@ and a 60 s timeout (below the API's 90 s) so a slow model falls back to level 1 
 
 (`no_evidence`, `superseded_source`, `low_ocr_confidence` as in `docs/api-contract.md`.)
 
+### Conflicts, and what we measured before choosing
+
+Two checks, both without the LLM:
+* **Same numbers, different documents** (`levels.detect_conflict`): sentences worded like the question give
+  different numbers in two current documents (Q02: 3,000 vs 5,000 JOD).
+* **A source that reports the disagreement** (`levels.detect_reported_conflict`): a current document names a
+  discrepancy (توضيح / تعارض / discrepancy / clarify) and gives two values of the same duration or amount on the two
+  sides of "بينما / whereas" (Q03: 6 months vs 12 months, the two sides in English and in Arabic).
+
+Rejected after measuring (`tools/conflict_probe.py`): comparing quantities across documents by meaning (bge-m3).
+A real conflict scored 0.69 while two different facts of one topic scored up to 0.81 (two bids, two thresholds), so no
+threshold separates them; it raised the conflict flag on 9 questions that have none.
+
+Also measured and not adopted (`tools/calibrate.py`, columns rank_by_sim / rank_blend): re-ranking the search results
+by meaning. It moves some expected documents up (Q12 4 -> 1) and others down (Q02 3 -> 6, Q21 1 -> 5), and costs one
+embedding per result on CPU.
+
+Results on `eval/questions_cavt.jsonl` (real users): 29/31, 0 leaks; check_access 1064/1064.
+
 ## 3. Who does what
 
 **ربا: data and ingestion (`ai-service/ingest/`)**. The base of the project: if a document is read badly, nothing after it can answer well.

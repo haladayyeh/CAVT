@@ -41,8 +41,14 @@ def terms(question: str) -> list[str]:
     return [w for w in words if w not in STOP and len(w) > 1]
 
 
+# The reader (ingest/chunk.py) starts every passage with "[title | department | status | version | date]".
+# That line is metadata, not content: it never answers a question, so it is never quoted or compared.
+_CHUNK_HEADER = re.compile(r"^\s*\[[^\]\n]*\|[^\]\n]*\]\s*")
+
+
 def split_sentences(text: str) -> list[str]:
-    return [s.strip() for s in re.split(r"(?<=[.!؟?])\s+|\n+", text or "") if len(s.strip()) > 15]
+    text = _CHUNK_HEADER.sub("", text or "")
+    return [s.strip() for s in re.split(r"(?<=[.!؟?])\s+|\n+", text) if len(s.strip()) > 15]
 
 
 def _coverage(q_terms: list[str], sentence: str) -> float:
@@ -63,9 +69,13 @@ def boilerplate(hits: list[dict]) -> set[str]:
     return {s for s, docs in seen.items() if len(docs) > 1}
 
 
+_SUBJECT_LINE = re.compile(r"^(الموضوع|subject)\s*:", re.IGNORECASE)   # a letter's subject repeats its title
+
+
 def candidate_sentences(hit: dict, skip: set[str]) -> list[str]:
     return [s for s in split_sentences(hit.get("text", ""))
-            if len(s.split()) >= MIN_SENTENCE_WORDS and normalize(s) not in skip]
+            if len(s.split()) >= MIN_SENTENCE_WORDS and normalize(s) not in skip
+            and not _SUBJECT_LINE.match(normalize(s))]
 
 
 def best_sentences(question: str, hits: list[dict], k: int = 2, skip: set[str] | None = None) -> list[dict]:
@@ -105,6 +115,76 @@ def detect_conflict(question: str, hits: list[dict]) -> list[int] | None:
         for b in range(a + 1, len(docs)):
             if docs[a][1].isdisjoint(docs[b][1]):
                 return [docs[a][2], docs[b][2]]
+    return None
+
+
+# Kinds of quantity a fact can be stated in, Arabic and English (text is normalize()d first: ة->ه, أ->ا).
+_UNITS = {
+    "month": r"شهر|شهرا|شهور|اشهر|months?",
+    "year": r"سنه|سنوات|اعوام|years?",
+    "week": r"اسبوع|اسبوعا|اسابيع|weeks?",
+    "day": r"يوم|يوما|ايام|days?",
+    "hour": r"ساعه|ساعات|hours?",
+    "money": r"دينار|دنانير|jod|dinars?",
+    "trainee": r"متدرب|متدربا|متدربين|trainees?",
+    "percent": r"%|بالمئه|بالمائه|percent",
+}
+_QTY = [(u, re.compile(rf"(?<![\d,.])(\d[\d,]*)\s*(?:{p})(?![^\W\d_])")) for u, p in _UNITS.items()]
+_QTY_MONEY_FIRST = re.compile(r"(?:\bjod|دينار)\s*(\d[\d,]*)")
+def quantities(sentence: str) -> dict[str, set[str]]:
+    """{"month": {"12"}, "money": {"15000"}} for "مدة الاتفاقية 12 شهرا ... 15,000 دينار"."""
+    s, found = normalize(sentence), {}
+    for unit, rx in _QTY:
+        for m in rx.finditer(s):
+            found.setdefault(unit, set()).add(m.group(1).replace(",", ""))
+    for m in _QTY_MONEY_FIRST.finditer(s):
+        found.setdefault("money", set()).add(m.group(1).replace(",", ""))
+    return found
+
+
+# A source that itself reports a disagreement ("your letter says 6 months, while the minutes say 12 months;
+# please clarify"). Measured (tools/conflict_probe.py): comparing quantities across documents by meaning cannot
+# tell a real conflict (cosine 0.69) from two different facts of one topic (two bids, two thresholds: up to 0.81),
+# so only this explicit, cheap signal is used beside detect_conflict().
+_DISCREPANCY = re.compile(r"(توضيح|تعارض|تناقض|اختلاف|يختلف|تختلف|خلاف|discrepanc|conflict|inconsisten|clarif)")
+_CONTRAST = re.compile(r"(بينما|في حين|whereas|however)")
+_FACT_UNITS = ("month", "year", "week", "day", "hour", "money")
+_WINDOW = 200                # characters each side of "بينما"/"whereas"
+
+
+def detect_reported_conflict(hits: list[dict]) -> list[int] | None:
+    """A current document that names a discrepancy and gives two different values of the same duration or amount
+    on the two sides of "بينما / whereas" -> conflict. Returns [that hit, a hit of another document holding one
+    of the two values] (or just [that hit]), or None. No embedding, no LLM."""
+    current = [(i, h) for i, h in enumerate(hits[:6]) if h.get("status") not in ("superseded", "draft")]
+    for i, h in current:
+        raw = h.get("text") or ""
+        if not _DISCREPANCY.search(normalize(raw)):
+            continue
+        body = normalize(_CHUNK_HEADER.sub("", raw))
+        for m in _CONTRAST.finditer(body):
+            before = quantities(body[max(0, m.start() - _WINDOW):m.start()])
+            after = quantities(body[m.end():m.end() + _WINDOW])
+            for unit in _FACT_UNITS:
+                if unit in before and unit in after and before[unit].isdisjoint(after[unit]):
+                    values = before[unit] | after[unit]
+                    other = [j for j, g in current if g["documentId"] != h["documentId"]
+                             and quantities(g.get("text") or "").get(unit, set()) & values]
+                    return [i] + other[:1]
+    return None
+
+
+_WANTS_EN = re.compile(r"(بالانجليزي|بالانجليزيه|بالانكليزي|انجليزي|انكليزي|\benglish\b)")
+_WANTS_AR = re.compile(r"(بالعربي|بالعربيه|عربي|\barabic\b)")
+
+
+def wanted_language(question: str) -> str | None:
+    """"بدي دليل الموظف بالانجليزي" -> "en". None when the question names no language."""
+    q = normalize(question)
+    if _WANTS_EN.search(q):
+        return "en"
+    if _WANTS_AR.search(q):
+        return "ar"
     return None
 
 

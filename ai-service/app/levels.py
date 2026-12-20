@@ -188,6 +188,23 @@ def wanted_language(question: str) -> str | None:
     return None
 
 
+def diversify(hits: list[dict], k: int = 8, per_document: int = 2) -> list[dict]:
+    """The best k results, where one document takes at most per_document of the first places.
+
+    A long manual cut into 150 passages otherwise fills every place with passages that only share the topic, and the
+    short document that answers ends up out of what the LLM reads. Soft: when there are not enough other documents,
+    the extra passages of the same document come back, after the others, in their order. Nothing is dropped from k."""
+    first, later, taken = [], [], {}
+    for h in hits:
+        doc = h.get("documentId")
+        if taken.get(doc, 0) < per_document:
+            taken[doc] = taken.get(doc, 0) + 1
+            first.append(h)
+        else:
+            later.append(h)
+    return (first + later)[:k]
+
+
 def choose_level(question: str, hits: list[dict], llm_available: bool,
                  similarity=None) -> tuple[int, str]:
     """(level, reason). The user never sees this; it only decides how much work to do.

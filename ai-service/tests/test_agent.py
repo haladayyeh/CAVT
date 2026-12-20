@@ -16,7 +16,10 @@ D30 = {"documentId": "d30", "title": "سياسة الدوام والحضور", "
 VERSIONS: dict = {}
 
 
-def ask(monkeypatch, question, hits, llm_answer=None):
+def ask(monkeypatch, question, hits, llm_answer=None, clear_cache=True):
+    if clear_cache:
+        agent._cache.clear()
+
     class FakeTools:
         def __init__(self, jwt): pass
         async def search(self, *a, **k): return hits
@@ -58,6 +61,7 @@ def test_llm_gets_short_excerpts_without_letterhead(monkeypatch):
 
     r = ask(monkeypatch, "اشرح صلاحيات رئيس القسم بالمشتريات", [D01, D30], llm_answer="unused")
     monkeypatch.setattr(llm, "complete", spy)
+    agent._cache.clear()
     r = asyncio.run(agent.run(ChatRequest(message="اشرح صلاحيات رئيس القسم بالمشتريات", username="u", role="staff"), "jwt"))
     assert "3,000" in r.answer and "unverified_numbers" not in r.flags
     assert "المؤسسة التجريبية" not in seen["prompt"]
@@ -115,3 +119,41 @@ def test_conflict_note_names_both_sources():
     hits = [{"documentId": "a"}, {"documentId": "b"}, {"documentId": "c"}]
     assert "[1] and [3]" in _conflict_note([0, 2], hits, hits)
     assert _conflict_note(None, hits, hits) == ""
+
+
+def test_current_version_quoted_before_an_old_one(monkeypatch):
+    old = {**D01, "documentId": "d00", "title": "إجراء المشتريات (إصدار 1)", "status": "superseded",
+           "text": HEADER + "الصلاحيات المالية: يحق لرئيس القسم الموافقة على مشتريات حتى 2,000 دينار أردني."}
+    r = ask(monkeypatch, "قديش بقدر رئيس القسم يوافق عالمشتريات؟", [old, D01])
+    assert "3,000" in r.answer and "2,000" not in r.answer
+    assert [c.documentId for c in r.citations] == ["d01"]
+
+
+def test_a_draft_alone_is_still_quoted(monkeypatch):
+    draft = {"documentId": "s1", "title": "جدول الدورات للربع الأول 2027", "status": "draft",
+             "text": HEADER + "جدول الدورات للربع الأول 2027: تبدأ دورة السلامة المهنية في 2027-01-10."}
+    r = ask(monkeypatch, "جدول دورات الربع الاول", [draft, D30])
+    assert [c.documentId for c in r.citations] == ["s1"]
+
+
+def test_same_question_same_sources_reuses_the_answer(monkeypatch):
+    q = "اشرح صلاحيات رئيس القسم بالمشتريات"
+    first = ask(monkeypatch, q, [D01, D30], llm_answer="يحق لرئيس القسم الموافقة حتى 3,000 دينار [1]")
+    # second user, same sources: the LLM is not asked again (its new text would differ)
+    second = ask(monkeypatch, q, [D01, D30], llm_answer="نص آخر لن يظهر", clear_cache=False)
+    assert second.answer == first.answer
+
+
+def test_other_sources_never_reuse_an_answer(monkeypatch):
+    # a user who sees different passages (other permissions) gets a key of his own
+    k1 = agent._cache_key("سؤال", [D01], "")
+    k2 = agent._cache_key("سؤال", [D30], "")
+    assert k1 != k2
+
+
+def test_busy_llm_gives_the_exact_quote_at_once(monkeypatch):
+    agent._cache.clear()
+    monkeypatch.setattr(agent, "_llm_busy", agent.config.LLM_MAX_BUSY)
+    r = ask(monkeypatch, "اشرح صلاحيات رئيس القسم بالمشتريات", [D01, D30], llm_answer="لن يُستخدم")
+    assert "3,000" in r.answer and "لن يُستخدم" not in r.answer
+    agent._cache.clear()

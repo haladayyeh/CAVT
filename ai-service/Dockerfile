@@ -13,6 +13,9 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
 # so the running system needs no internet (offline demo, no data leaves the machine).
 ENV HF_HOME=/models HF_HUB_DISABLE_TELEMETRY=1
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-m3')"
+# The optional reranker (app/rerank.py, RERANKER=bge-reranker-v2-m3) is not baked in: off on CPU (too slow, see
+# config.py). On a machine with a GPU, add here:
+#   RUN python -c "from sentence_transformers import CrossEncoder; CrossEncoder('BAAI/bge-reranker-v2-m3')"
 ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 
 COPY . .

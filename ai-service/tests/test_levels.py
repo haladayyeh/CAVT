@@ -136,3 +136,18 @@ def test_subject_line_is_never_quoted():
     from app.levels import candidate_sentences
     h = {"text": "الموضوع: طلب توضيح مدة الاتفاقية\nنرجو التكرم بتوضيح المدة المعتمدة خطيا في موعد أقصاه 2026-06-20."}
     assert candidate_sentences(h, set()) == ["نرجو التكرم بتوضيح المدة المعتمدة خطيا في موعد أقصاه 2026-06-20."]
+
+
+def test_diversify_one_document_cannot_fill_every_place():
+    from app.levels import diversify
+    manual = [{"documentId": "manual", "n": i} for i in range(5)]
+    plan = {"documentId": "plan", "n": 0}
+    hits = manual[:3] + [plan] + manual[3:]
+    out = diversify(hits, k=4, per_document=2)
+    assert [h["documentId"] for h in out] == ["manual", "manual", "plan", "manual"]
+
+
+def test_diversify_is_soft_when_one_document_is_all_there_is():
+    from app.levels import diversify
+    manual = [{"documentId": "manual", "n": i} for i in range(5)]
+    assert [h["n"] for h in diversify(manual, k=4, per_document=2)] == [0, 1, 2, 3]

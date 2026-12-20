@@ -97,6 +97,24 @@ embedding per result on CPU.
 
 Results on `eval/questions_cavt.jsonl` (real users): 29/31, 0 leaks; check_access 1064/1064.
 
+Several users at once (`loadtest/run.py`, laptop CPU, no GPU, final settings, reranker off): 3 users for 120 s -> 31 answers, 0 errors, p50 3.1 s, p95 64 s; 8 users -> 109 answers, 0 errors, p50 5.1 s, p95 25 s, max 68 s. Under load the written answers are shared (cache) and limited (LLM_MAX_BUSY); the others get the exact quote at once. (With the light reranker on: 8 users -> 1 error of 69, p95 67 s.)
+
+Reranker (second stage, `app/rerank.py`, BAAI/bge-reranker-v2-m3), measured with `tools/retrieval_probe.py` on the
+real users (27 questions with an expected document; "first 3" = what the LLM reads):
+
+| Order | First 3 | First 8 |
+|---|---|---|
+| search only (now) | 24 | 26 |
+| one document takes at most 2 places | 24 | 26 |
+| reranker | 26 | 26 |
+| reranker + at most 2 per document | 26 | 27 |
+| search and reranker fused | 25 | 27 |
+
+Full eval with the reranker: 30/31 (Q12 fixed). Not adopted on CPU: 18 s per question (median, 20 passages, up to 44 s),
+median answer 30 s, and the load test (3 and 8 users) ended with every request over the API's 90 s limit (504).
+Then a light use (only the search's first 8, 256-token passages, skipped while the machine is busy): still 26/27 in the first 3, but +12 s per question (median) and eval 29/31, the same as without it. Off by default (`RERANKER=none`); worth turning on with a GPU. The per-document cap was rejected: it can push out the
+answer when it is the third passage of the same manual.
+
 ## 3. Who does what
 
 **ربا: data and ingestion (`ai-service/ingest/`)**. The base of the project: if a document is read badly, nothing after it can answer well.

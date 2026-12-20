@@ -7,6 +7,23 @@ DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://cavt:cavt@localhost:5432/
 EMBEDDINGS = os.getenv("EMBEDDINGS", "fake")          # fake | bge-m3
 EMBED_DIM = 1024
 
+# Second stage of the search (app/rerank.py): a cross-encoder reads the question WITH each passage and scores whether
+# it answers. Measured on the laptop CPU (no GPU), on all 20 results: +2 questions with the answer in the first 3
+# (24 -> 26 of 27), eval 29 -> 30 of 31, but 18 s per question and, with 3 users at once, every request over the API's
+# 90 s limit. So the "light" use below: only the search's first RERANK_TOP results (the answer was in the first 8 for
+# 26 of 27 questions), shorter passages, and skipped whenever the machine is already busy (then = the fast search).
+# Measured light on the same laptop: still 26/27 in the first 3, but +12 s per question (median) and eval 29/31, the
+# same as without it. So OFF on CPU; turn it on (RERANKER=bge-reranker-v2-m3) on a machine with a GPU.
+RERANKER = os.getenv("RERANKER", "none")
+RERANK_MODE = os.getenv("RERANK_MODE", "only")         # only (reranker order) | fuse (search + reranker, rerank.fuse)
+RERANK_TOP = int(os.getenv("RERANK_TOP", "8"))          # results the reranker reads (the rest keep the search order)
+RERANK_TOKENS = int(os.getenv("RERANK_TOKENS", "256"))  # per (question, passage) pair
+# Results asked from the API (it filters permissions in SQL): 20 for the reranker to choose from, else 8, the order
+# every measurement without the reranker was made with (the API's first 8 differ with a larger topK).
+SEARCH_POOL = int(os.getenv("SEARCH_POOL", "20" if RERANKER not in ("", "none") else "8"))
+SEARCH_KEEP = 8                                         # results the agent works with
+PER_DOCUMENT = 2             # only measured (tools/retrieval_probe.py), not used: a cap may push out the answer
+
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "none")      # none | ollama (local, recommended) | anthropic | openai
 LLM_MODEL = os.getenv("LLM_MODEL", "")                # ollama: qwen3.5:4b (or qwen3.5:2b / gemma4:e4b)
 
@@ -14,5 +31,10 @@ LLM_MODEL = os.getenv("LLM_MODEL", "")                # ollama: qwen3.5:4b (or q
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://host.docker.internal:11434")
 # Below the API's 90 s limit for the AI service, so a slow LLM falls back to level 1 instead of an error.
 LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "60"))
+
+# Many users at once on a CPU (no large GPU): answers written by the LLM are shared and the queue is bounded.
+LLM_MAX_BUSY = int(os.getenv("LLM_MAX_BUSY", "2"))        # LLM answers running or waiting; beyond: exact quote now
+ANSWER_CACHE_SIZE = int(os.getenv("ANSWER_CACHE_SIZE", "500"))
+ANSWER_CACHE_SECONDS = int(os.getenv("ANSWER_CACHE_SECONDS", "3600"))
 
 LOW_OCR_CONFIDENCE = float(os.getenv("LOW_OCR_CONFIDENCE", "0.6"))

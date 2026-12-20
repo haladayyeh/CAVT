@@ -3,9 +3,14 @@
 Team decision: LOCAL by default (LLM_PROVIDER=ollama). The documents never leave the machine,
 no API key, no GPU needed for small models (qwen3.5:4b). Hosted providers stay available as an option.
 """
+import logging
+import time
+
 import httpx
 
 from . import config
+
+log = logging.getLogger("uvicorn.error")
 
 
 def available() -> bool:
@@ -29,10 +34,23 @@ async def complete(system: str, messages: list[dict]) -> str | None:
     return None
 
 
+async def warm_up() -> None:
+    """Ask Ollama to load the model and keep it (no prompt, no answer). Never fails the service."""
+    if config.LLM_PROVIDER != "ollama":
+        return
+    try:
+        async with httpx.AsyncClient(base_url=config.OLLAMA_URL, timeout=120) as client:
+            await client.post("/api/generate", json={"model": config.LLM_MODEL or "qwen3.5:4b", "keep_alive": "30m"})
+        log.info("llm warm: model loaded")
+    except Exception as error:      # Ollama not up yet: the first question will load it
+        log.warning("llm warm-up skipped: %s", error)
+
+
 async def _ollama(system: str, messages: list[dict]) -> str:
     model = config.LLM_MODEL or "qwen3.5:4b"
     if "cloud" in model.lower():   # Ollama "*-cloud" models run on remote servers: never allowed here
         raise ValueError(f"LLM_MODEL '{model}' is an Ollama cloud model. Use a local model, e.g. qwen3.5:4b")
+    started = time.perf_counter()
     async with httpx.AsyncClient(base_url=config.OLLAMA_URL, timeout=config.LLM_TIMEOUT) as client:
         r = await client.post("/api/chat", json={
             "model": model,
@@ -43,4 +61,10 @@ async def _ollama(system: str, messages: list[dict]) -> str:
             "options": {"temperature": 0.1, "num_ctx": 4096, "num_predict": 250},
         })
         r.raise_for_status()
-        return r.json()["message"]["content"]
+        data = r.json()
+        # where the seconds go on CPU: reading the prompt vs writing the answer (for tuning, no content logged)
+        log.info("llm %.1fs: prompt %s tok in %.1fs, answer %s tok in %.1fs, load %.1fs",
+                 time.perf_counter() - started, data.get("prompt_eval_count"),
+                 (data.get("prompt_eval_duration") or 0) / 1e9, data.get("eval_count"),
+                 (data.get("eval_duration") or 0) / 1e9, (data.get("load_duration") or 0) / 1e9)
+        return data["message"]["content"]

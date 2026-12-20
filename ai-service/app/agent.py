@@ -13,12 +13,16 @@ TODO (AI team):
   - filing suggestion from the documentation guide -> propose_action("file_document", ...)
   - version reasoning with tools.versions() ("latest approved")
 """
+import asyncio
+import hashlib
 import re
+import time
+from collections import OrderedDict
 
-from . import config, embeddings, grounding, levels, llm, versions
+from . import config, embeddings, grounding, levels, llm, rerank, versions
 from .api_client import ApiTools
 from .dialect import expand
-from .normalize import is_arabic
+from .normalize import is_arabic, normalize
 from .schemas import ChatRequest, ChatResponse, Citation
 
 SYSTEM_PROMPT = """You are CAVT's AI Documentation Officer.
@@ -55,8 +59,10 @@ def _cite(h: dict) -> Citation:
                     page=h.get("page"), snippet=(h.get("text") or "")[:200], status=h.get("status"))
 
 
+OLD = ("superseded", "draft")
 LLM_SOURCES = 3          # passages sent to the LLM (CPU: every extra passage costs seconds of reading)
-LLM_SOURCE_CHARS = 600   # per passage: its most relevant sentences, in their original order
+LLM_SOURCE_CHARS = 450   # per passage: its most relevant sentences, in their original order
+                         # (measured on CPU: reading the prompt takes 8-20 s of a 10-25 s answer)
 
 
 def _excerpt(question: str, hit: dict, skip: set[str]) -> str:
@@ -74,6 +80,36 @@ def _excerpt(question: str, hit: dict, skip: set[str]) -> str:
 
 _NO_EVIDENCE_OPENINGS = ("no_evidence", "لا توجد معلومات", "لا تحتوي المصادر", "لا تتضمن المصادر",
                          "the sources do not", "there is no information")
+
+
+# ---- many users at once (CPU, no large GPU) ----
+# 1. Same question on the same sources -> same written answer, without the LLM. The key holds the exact passages
+#    the LLM would read (already filtered by the user's permissions in SQL), so an answer is only reused for a
+#    user who may see every source it was written from. Questions with a conversation history are not cached.
+# 2. When LLM_MAX_BUSY answers are already being written, a new question gets the exact sentence from its source
+#    at once (level 1) instead of waiting in a long queue.
+_cache: "OrderedDict[tuple, tuple[float, ChatResponse]]" = OrderedDict()
+_llm_busy = 0
+
+
+def _cache_key(question: str, top: list[dict], note: str) -> tuple:
+    passages = tuple((h.get("chunkId"), hashlib.sha256((h.get("text") or "").encode()).hexdigest()[:16]) for h in top)
+    return (normalize(question), passages, note)
+
+
+def _cache_get(key: tuple) -> ChatResponse | None:
+    item = _cache.get(key)
+    if not item or time.monotonic() - item[0] > config.ANSWER_CACHE_SECONDS:
+        return None
+    _cache.move_to_end(key)
+    return item[1].model_copy(deep=True)
+
+
+def _cache_put(key: tuple, response: ChatResponse) -> None:
+    _cache[key] = (time.monotonic(), response.model_copy(deep=True))
+    _cache.move_to_end(key)
+    while len(_cache) > config.ANSWER_CACHE_SIZE:
+        _cache.popitem(last=False)
 
 
 def _conflict_note(conflict: list[int] | None, top: list[dict], hits: list[dict]) -> str:
@@ -133,13 +169,21 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
     ar = is_arabic(req.message)
     tools = ApiTools(user_jwt)
     try:
-        query_vec = embeddings.embed([req.message])[0]
-        hits = await tools.search(expand(req.message), embedding=query_vec, top_k=8)
+        # the models run on the CPU in a worker thread (asyncio.to_thread): while one user's question is being
+        # embedded or reranked, the service keeps answering the others (follow-ups, lists, quotes)
+        query_vec = (await asyncio.to_thread(embeddings.embed, [req.message]))[0]
+        global _llm_busy
+        pool = await tools.search(expand(req.message), embedding=query_vec, top_k=config.SEARCH_POOL)
+        # two stages: the API finds the topic, the reranker reads each passage with the question and puts what
+        # answers first. No cap per document: the answer may be the third passage of the same manual.
+        hits = (await asyncio.to_thread(rerank.order, req.message, pool, _llm_busy > 0))[:config.SEARCH_KEEP]
+        top_vec = None
+        best = levels.best_sentences(req.message, hits, k=1)
+        if config.EMBEDDINGS == "bge-m3" and hits and (not best or best[0]["coverage"] < levels.MIN_COVERAGE):
+            # only when the words alone are not enough (choose_level asks for it then): one embedding on CPU
+            top_vec = (await asyncio.to_thread(embeddings.embed, [hits[0]["text"]]))[0]
         def similarity():            # cosine(question, best result), only with real embeddings
-            if config.EMBEDDINGS != "bge-m3" or not hits:
-                return None
-            vec = embeddings.embed([hits[0]["text"]])[0]
-            return sum(a * b for a, b in zip(query_vec, vec))
+            return None if top_vec is None else sum(a * b for a, b in zip(query_vec, top_vec))
         level, reason = levels.choose_level(req.message, hits, llm.available(), similarity)
         followups = await tools.followups() if reason == "followups" else None
         latest = await _latest_version(req.message, hits, tools) if reason != "followups" else None
@@ -202,17 +246,28 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
         excerpts = [_excerpt(req.message, h, skip) for h in top]
         sources = [f"{h['title']} (status: {h.get('status')}, date: {h.get('docDate')}, page: {h.get('page')})\n{x}"
                    for h, x in zip(top, excerpts)]
+        note = _conflict_note(conflict, top, hits)
         messages = [*({"role": t.role, "content": t.content} for t in req.history),
                     {"role": "user", "content": "Sources:\n" + "\n\n".join(f"[{i}] {s}" for i, s in enumerate(sources, 1))
-                     + _conflict_note(conflict, top, hits)
-                     + f"\n\nQuestion: {req.message}"}]
-        try:
-            answer = await llm.complete(SYSTEM_PROMPT, messages)
-        except Exception:                      # LLM down or too slow: fall back to level 1, never fail the user
-            answer = None
+                     + note + f"\n\nQuestion: {req.message}"}]
+        key = None if req.history else _cache_key(req.message, top, note)
+        if key and (cached := _cache_get(key)):
+            return cached
+        answer = None
+        if _llm_busy < config.LLM_MAX_BUSY:    # otherwise: no long queue, the exact quote below (level 1)
+            _llm_busy += 1
+            try:
+                answer = await llm.complete(SYSTEM_PROMPT, messages)
+            except Exception:                  # LLM down or too slow: fall back to level 1, never fail the user
+                answer = None
+            finally:
+                _llm_busy -= 1
         if answer and _says_no_evidence(answer):
             # the LLM read the sources and found no answer: same uniform reply as everywhere else
-            return ChatResponse(answer=_t("no_evidence", ar), flags=["no_evidence"])
+            response = ChatResponse(answer=_t("no_evidence", ar), flags=["no_evidence"])
+            if key:
+                _cache_put(key, response)
+            return response
         if answer:
             check = grounding.check(answer, excerpts)
             used = [top[n - 1] for n in check["cited"] if 1 <= n <= len(top)] or top
@@ -222,10 +277,20 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
             if not check["ok"]:
                 answer += "\n\n" + _t("unverified", ar)
                 flags.add("unverified_numbers")
-            return ChatResponse(answer=answer, citations=[_cite(h) for h in used], flags=sorted(flags))
+            response = ChatResponse(answer=answer, citations=[_cite(h) for h in used], flags=sorted(flags))
+            if key:
+                _cache_put(key, response)
+            return response
 
     # ---- level 1: the exact sentence from the source (no LLM) ----
     picks = levels.best_sentences(req.message, hits, k=1, skip=skip)
+    if picks and not conflict and hits[picks[0]["hit_index"]].get("status") == "superseded":
+        # the best sentence is in an old version (a newer one exists): quote the current document when it answers
+        # as well. Not for drafts: a draft may be the only document there is (a new schedule).
+        current = [i for i, h in enumerate(hits) if h.get("status") not in OLD]
+        alt = levels.best_sentences(req.message, [hits[i] for i in current], k=1, skip=skip)
+        if alt and alt[0]["coverage"] >= max(levels.MIN_COVERAGE, picks[0]["coverage"] - 0.15):
+            picks = [{**alt[0], "hit_index": current[alt[0]["hit_index"]]}]
     if conflict:   # show both sides of the conflict, each with its own source
         picks = [{**p, "hit_index": c} for c in conflict
                  for p in levels.best_sentences(req.message, [hits[c]], 1, skip=skip)]

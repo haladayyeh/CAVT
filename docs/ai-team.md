@@ -97,6 +97,8 @@ embedding per result on CPU.
 
 Results on `eval/questions_cavt.jsonl` (real users): 29/31, 0 leaks; check_access 1064/1064.
 
+Held-out set (`CAVT_Hard_Set`: 145 other documents, long manuals, 3 new questions; final code, 2026-12-20): **27/34, 0 leaks**, the 3 new questions all pass; check_access 1160/1160. Misses: the answer document is crowded out by long manuals (Q07, Q09, Q12, Q15), a correct answer from another document than the key expects (Q06), and the conflict flag missing on Q02/Q03 (answers right).
+
 Several users at once (`loadtest/run.py`, laptop CPU, no GPU, final settings, reranker off): 3 users for 120 s -> 31 answers, 0 errors, p50 3.1 s, p95 64 s; 8 users -> 109 answers, 0 errors, p50 5.1 s, p95 25 s, max 68 s. Under load the written answers are shared (cache) and limited (LLM_MAX_BUSY); the others get the exact quote at once. (With the light reranker on: 8 users -> 1 error of 69, p95 67 s.)
 
 Reranker (second stage, `app/rerank.py`, BAAI/bge-reranker-v2-m3), measured with `tools/retrieval_probe.py` on the

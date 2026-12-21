@@ -1,0 +1,25 @@
+# Optional, for a machine with an NVIDIA GPU (driver installed; Docker Desktop with the WSL 2 backend on Windows).
+# Adds to docker-compose.yml, changes nothing in it:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+#
+# The AI service then gets the GPU: CUDA torch, bge-m3 and the reranker (app/rerank.py) on the GPU, the reranker
+# reads all 20 results and is never skipped, and more answers may be written at once. Ollama runs on the host and
+# uses the GPU by itself. On a machine without a GPU, use the normal command (this file would fail to start).
+services:
+  ai:
+    build:
+      args:
+        GPU: "1"
+    environment:
+      RERANKER: bge-reranker-v2-m3
+      RERANK_TOP: "20"
+      RERANK_SKIP_WHEN_BUSY: "0"
+      LLM_MAX_BUSY: "4"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

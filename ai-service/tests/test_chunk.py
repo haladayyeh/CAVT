@@ -104,3 +104,14 @@ def test_answer_key_is_refused(tmp_path):
 def test_impossible_sizes(options):
     with pytest.raises(ValueError):
         chunk_pages([page("x")], "a.docx", **options)
+
+
+def test_a_chunk_deep_in_a_section_carries_its_heading():
+    # a long section: its later chunks do not start with the heading, so they carry "§ <heading>"
+    sentence = "يجوز ترحيل رصيد الإجازة السنوية إلى السنة التالية ضمن الحدود المقررة في هذه اللائحة."
+    text = "المادة 73: الإجازات السنوية\n" + " ".join([sentence] * 60)
+    chunks = chunk_pages([{"page": 1, "text": text}], "DIWAN/a.docx", {"title": "اللائحة", "department": "HR"})
+    assert len(chunks) > 1
+    assert "§" not in chunks[0]["text"]                       # starts with the heading itself
+    assert all("\n§ المادة 73: الإجازات السنوية\n" in c["text"] for c in chunks[1:])
+    assert all(words(c["text"]) <= 300 for c in chunks)

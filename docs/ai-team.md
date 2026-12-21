@@ -117,6 +117,19 @@ median answer 30 s, and the load test (3 and 8 users) ended with every request o
 Then a light use (only the search's first 8, 256-token passages, skipped while the machine is busy): still 26/27 in the first 3, but +12 s per question (median) and eval 29/31, the same as without it. Off by default (`RERANKER=none`); worth turning on with a GPU. The per-document cap was rejected: it can push out the
 answer when it is the third passage of the same manual.
 
+### On a machine with a GPU (optional, not tested yet)
+
+Default: everything on the CPU (the measurements above). On a machine with an NVIDIA GPU:
+
+```
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+```
+
+`docker-compose.gpu.yml` only adds to the normal file: CUDA torch and the reranker in the AI image (`GPU=1`, first build
+longer), the GPU given to the AI container, the reranker on (all 20 results, never skipped), 4 answers written at once.
+Ollama on the host uses the GPU by itself. Check: `docker compose logs ai | findstr "reranker loaded"` must say `cuda`.
+GPU memory: the LLM (~3-4 GB) and the reranker (~1-2 GB) share it, so 6 GB or more. Measure again on that machine.
+
 ## 3. Who does what
 
 **ربا: data and ingestion (`ai-service/ingest/`)**. The base of the project: if a document is read badly, nothing after it can answer well.

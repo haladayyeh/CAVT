@@ -26,7 +26,9 @@ def _load():
     global _model
     if _model is None:
         from sentence_transformers import CrossEncoder
-        _model = CrossEncoder("BAAI/" + config.RERANKER, max_length=config.RERANK_TOKENS, device="cpu")
+        _model = CrossEncoder("BAAI/" + config.RERANKER, max_length=config.RERANK_TOKENS,
+                              device=config.device())
+        log.info("reranker loaded on %s", config.device())
     return _model
 
 
@@ -62,7 +64,7 @@ def order(question: str, hits: list[dict], busy: bool = False) -> list[dict]:
     if not enabled() or len(hits) < 2:
         return hits
     with _lock:
-        if busy or _running > 0:
+        if config.RERANK_SKIP_WHEN_BUSY and (busy or _running > 0):
             log.info("rerank skipped: busy")
             return hits
         _running += 1

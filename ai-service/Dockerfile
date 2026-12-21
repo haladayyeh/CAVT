@@ -13,9 +13,13 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
 # so the running system needs no internet (offline demo, no data leaves the machine).
 ENV HF_HOME=/models HF_HUB_DISABLE_TELEMETRY=1
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-m3')"
-# The optional reranker (app/rerank.py, RERANKER=bge-reranker-v2-m3) is not baked in: off on CPU (too slow, see
-# config.py). On a machine with a GPU, add here:
-#   RUN python -c "from sentence_transformers import CrossEncoder; CrossEncoder('BAAI/bge-reranker-v2-m3')"
+# GPU machines only (docker-compose.gpu.yml sets GPU=1): CUDA torch and the reranker (app/rerank.py, ~2.2 GB).
+# With the default GPU=0 both steps do nothing: the CPU image stays as it is, and so do the cached layers above.
+ARG GPU=0
+RUN if [ "$GPU" = "1" ]; then pip install --no-cache-dir --force-reinstall torch \
+        --index-url https://download.pytorch.org/whl/cu124; fi
+RUN if [ "$GPU" = "1" ]; then python -c "from sentence_transformers import CrossEncoder; \
+        CrossEncoder('BAAI/bge-reranker-v2-m3')"; fi
 ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 
 COPY . .

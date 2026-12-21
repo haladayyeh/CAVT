@@ -44,10 +44,13 @@ def terms(question: str) -> list[str]:
 # The reader (ingest/chunk.py) starts every passage with "[title | department | status | version | date]".
 # That line is metadata, not content: it never answers a question, so it is never quoted or compared.
 _CHUNK_HEADER = re.compile(r"^\s*\[[^\]\n]*\|[^\]\n]*\]\s*")
+# A passage deep in a long section repeats the section heading on its next line ("§ المادة 73: الإجازات").
+# It helps search find the passage, but it is a title, not an answer, so it is never quoted either.
+_SECTION_LINE = re.compile(r"^\s*§[^\n]*(\n|$)")
 
 
 def split_sentences(text: str) -> list[str]:
-    text = _CHUNK_HEADER.sub("", text or "")
+    text = _SECTION_LINE.sub("", _CHUNK_HEADER.sub("", text or ""))
     return [s.strip() for s in re.split(r"(?<=[.!؟?])\s+|\n+", text) if len(s.strip()) > 15]
 
 

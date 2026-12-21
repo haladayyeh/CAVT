@@ -151,3 +151,9 @@ def test_diversify_is_soft_when_one_document_is_all_there_is():
     from app.levels import diversify
     manual = [{"documentId": "manual", "n": i} for i in range(5)]
     assert [h["n"] for h in diversify(manual, k=4, per_document=2)] == [0, 1, 2, 3]
+
+
+def test_the_section_line_is_never_quoted():
+    text = "[اللائحة | HR | approved | 1 | 2025]\n§ المادة 73: الإجازات السنوية والرصيد المرحل للموظف\nيجوز ترحيل رصيد الإجازة على ألا يتجاوز عشرة أيام."
+    sentences = split_sentences(text)
+    assert sentences == ["يجوز ترحيل رصيد الإجازة على ألا يتجاوز عشرة أيام."]

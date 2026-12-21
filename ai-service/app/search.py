@@ -17,7 +17,7 @@ NO_WORDS = "."           # a query with no searchable word: the API then returns
 LIST_SIZE = 20           # each list, before fusing
 
 
-def _key(hit: dict):
+def key(hit: dict):
     return hit.get("chunkId") or (hit.get("documentId"), hit.get("page"), (hit.get("text") or "")[:80])
 
 
@@ -26,10 +26,10 @@ def fuse(keyword: list[dict], meaning: list[dict], weight: float) -> list[dict]:
     first: dict = {}
     for w, hits in ((1.0, keyword), (weight, meaning)):
         for i, h in enumerate(hits):
-            key = _key(h)
-            first.setdefault(key, h)
-            scores[key] = scores.get(key, 0.0) + w / (K + i + 1)
-    return [first[k] for k in sorted(scores, key=lambda k: -scores[k])]
+            k = key(h)
+            first.setdefault(k, h)
+            scores[k] = scores.get(k, 0.0) + w / (K + i + 1)
+    return [first[c] for c in sorted(scores, key=lambda c: -scores[c])]
 
 
 async def find(tools, question: str, query_vec: list[float] | None, top_k: int) -> list[dict]:
@@ -42,3 +42,16 @@ async def find(tools, question: str, query_vec: list[float] | None, top_k: int) 
     except Exception:            # never fail a question over the search mode: the API's own mix
         return await tools.search(expand(question), embedding=query_vec, top_k=top_k)
     return fuse(keyword, meaning, weight)[:top_k]
+
+
+async def meaning(tools, query_vec: list[float] | None, k: int) -> list[dict]:
+    """The passages closest in MEANING alone (bge-m3), through the same API and permission filter. Strong where
+    keywords fail (another language, dialect, a short letter next to a long manual of common words), weak on rare
+    exact words, so the agent uses it as a SECOND eye (extra sources for the LLM), never instead of the mix.
+    [] when there is no vector or the call fails."""
+    if query_vec is None or k <= 0:
+        return []
+    try:
+        return await tools.search(NO_WORDS, embedding=query_vec, top_k=k)
+    except Exception:
+        return []

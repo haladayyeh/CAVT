@@ -14,6 +14,7 @@ TODO (AI team):
   - version reasoning with tools.versions() ("latest approved")
 """
 import asyncio
+import logging
 import hashlib
 import re
 import time
@@ -21,8 +22,11 @@ from collections import OrderedDict
 
 from . import config, embeddings, grounding, levels, llm, rerank, search, versions
 from .api_client import ApiTools
+from .dialect import rewrite
 from .normalize import is_arabic, normalize
 from .schemas import ChatRequest, ChatResponse, Citation
+
+log = logging.getLogger("uvicorn.error")
 
 SYSTEM_PROMPT = """You are CAVT's AI Documentation Officer.
 Answer ONLY from the numbered sources below. Cite every fact as [n].
@@ -165,14 +169,47 @@ def _flags(hits: list[dict]) -> set[str]:
 
 
 async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
+    """Second chance: a question that would end with "no information" is restated once by the local LLM (MSA +
+    English) and searched again. Questions answered the first time are never touched; only failing ones pay the
+    extra seconds. Same permissions: the second search goes through the same API."""
+    started = time.monotonic()
+    response = await _run(req, user_jwt)
+    left = config.ANSWER_DEADLINE - (time.monotonic() - started)
+    if not (config.SECOND_CHANCE and "no_evidence" in response.flags and llm.available() and not req.history
+            and _llm_busy < config.LLM_MAX_BUSY and left > config.SECOND_CHANCE_MIN_SECONDS):
+        return response
+    try:   # the API waits 90 s for this service: past the deadline, the first answer stands
+        second = await asyncio.wait_for(_second_chance(req, user_jwt), timeout=left)
+    except asyncio.TimeoutError:
+        return response
+    found = second is not None and "no_evidence" not in second.flags
+    log.info("second chance: %s", "answered" if found else "still nothing")   # no question text in the log
+    return second if found else response
+
+
+async def _second_chance(req: ChatRequest, user_jwt: str) -> ChatResponse | None:
+    global _llm_busy
+    _llm_busy += 1
+    try:
+        restated = await rewrite(req.message)
+    finally:
+        _llm_busy -= 1
+    return await _run(req, user_jwt, restated) if restated else None
+
+
+async def _run(req: ChatRequest, user_jwt: str, restated: str = "") -> ChatResponse:
     ar = is_arabic(req.message)
+    looked_for = f"{req.message} {restated}".strip()     # what is searched; the LLM still answers req.message
     tools = ApiTools(user_jwt)
     try:
         # the models run on the CPU in a worker thread (asyncio.to_thread): while one user's question is being
         # embedded or reranked, the service keeps answering the others (follow-ups, lists, quotes)
-        query_vec = (await asyncio.to_thread(embeddings.embed, [req.message]))[0]
+        query_vec = (await asyncio.to_thread(embeddings.embed, [looked_for]))[0]
         global _llm_busy
-        pool = await search.find(tools, req.message, query_vec, config.SEARCH_POOL)
+        pool = await search.find(tools, looked_for, query_vec, config.SEARCH_POOL)
+        # second eye: the passages closest in MEANING alone (see search.meaning); only the LLM reads them
+        by_meaning = await search.meaning(tools, query_vec, LLM_SOURCES + config.MEANING_SOURCES) \
+            if config.MEANING_SOURCES > 0 else []
         # two stages: the API finds the topic, the reranker reads each passage with the question and puts what
         # answers first. No cap per document: the answer may be the third passage of the same manual.
         hits = (await asyncio.to_thread(rerank.order, req.message, pool, _llm_busy > 0))[:config.SEARCH_KEEP]
@@ -242,6 +279,10 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
         # both sides of a conflict always reach the LLM, so it can show them; the rest by rank
         keep = list(dict.fromkeys((conflict or []) + list(range(len(hits)))))[:LLM_SOURCES]
         top = [hits[i] for i in sorted(keep)]
+        # + the first passages by meaning alone that are not there yet (another document in another language,
+        # a short letter crowded out by a long manual): the first 3 stay exactly as before
+        seen = {search.key(h) for h in top}
+        top += [h for h in by_meaning if search.key(h) not in seen][:config.MEANING_SOURCES]
         excerpts = [_excerpt(req.message, h, skip) for h in top]
         sources = [f"{h['title']} (status: {h.get('status')}, date: {h.get('docDate')}, page: {h.get('page')})\n{x}"
                    for h, x in zip(top, excerpts)]

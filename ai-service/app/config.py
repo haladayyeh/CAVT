@@ -35,6 +35,12 @@ SEARCH_POOL = int(os.getenv("SEARCH_POOL", "20" if RERANKER not in ("", "none") 
 SEARCH_KEEP = 8                                         # results the agent works with
 # app/search.py: how much more the MEANING of the question counts than its keywords (1 = the API's equal mix).
 MEANING_WEIGHT = float(os.getenv("MEANING_WEIGHT", "1"))
+# Two eyes: the LLM reads the mix's first 3 + up to MEANING_SOURCES more passages found by meaning alone (0 = off).
+MEANING_SOURCES = int(os.getenv("MEANING_SOURCES", "2"))
+# A question that would end with "no information" is restated by the LLM (MSA + English) and searched once more.
+SECOND_CHANCE = os.getenv("SECOND_CHANCE", "1") == "1"
+ANSWER_DEADLINE = float(os.getenv("ANSWER_DEADLINE", "80"))    # seconds; the API gives this service 90
+SECOND_CHANCE_MIN_SECONDS = 25                                  # less time left: no second chance
 PER_DOCUMENT = 2             # only measured (tools/retrieval_probe.py), not used: a cap may push out the answer
 
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "none")      # none | ollama (local, recommended) | anthropic | openai

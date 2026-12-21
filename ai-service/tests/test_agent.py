@@ -157,3 +157,68 @@ def test_busy_llm_gives_the_exact_quote_at_once(monkeypatch):
     r = ask(monkeypatch, "اشرح صلاحيات رئيس القسم بالمشتريات", [D01, D30], llm_answer="لن يُستخدم")
     assert "3,000" in r.answer and "لن يُستخدم" not in r.answer
     agent._cache.clear()
+
+
+# ---- two eyes and the second chance ----
+D87 = {"chunkId": 87, "documentId": "d87", "title": "Disaster Recovery Plan", "status": "approved", "page": 1,
+       "text": "If all servers fail, the IT team restores the systems from the daily backup within 4 hours."}
+
+
+def two_eyes(monkeypatch, mix, by_meaning, answers):
+    """Fake API: the mix and the meaning-only list differ. answers: what the LLM says, call after call."""
+    agent._cache.clear()
+    prompts = []
+
+    class FakeTools:
+        def __init__(self, jwt): pass
+        async def search(self, query, embedding=None, top_k=8, **k):
+            from app import search
+            return by_meaning(query) if query == search.NO_WORDS else mix(query)
+        async def followups(self, *a, **k): return []
+        async def versions(self, doc_id): return []
+        async def aclose(self): pass
+    monkeypatch.setattr(agent, "ApiTools", FakeTools)
+    monkeypatch.setattr(llm, "available", lambda: True)
+    # no real embeddings in tests: an English passage is "about" the question only through its meaning
+    monkeypatch.setattr(agent.levels, "choose_level", lambda q, hits, *a: (2, "semantic_match")
+                        if any(h["documentId"] == "d87" for h in hits) else (0, "no_evidence"))
+    queue = list(answers)
+
+    async def fake_complete(system, messages):
+        prompts.append(messages[-1]["content"])
+        return queue.pop(0) if queue else None
+    monkeypatch.setattr(llm, "complete", fake_complete)
+    req = ChatRequest(message="شو الخطة ازا وقعت السيرفرات كلها؟", username="u", role="staff")
+    return asyncio.run(agent.run(req, "jwt")), prompts
+
+
+def test_the_llm_also_reads_the_best_passage_by_meaning(monkeypatch):
+    r, prompts = two_eyes(monkeypatch, lambda q: [D87, D30, D01, D02], lambda q: [D87, {**D87, "chunkId": 88}],
+                          ["The IT team restores the systems within 4 hours [4]."])
+    # the mix's first 3 + the meaning list's first passage not already there (chunk 88); D87 is not read twice
+    assert prompts[0].count("Disaster Recovery Plan") == 2 and "[4]" in prompts[0] and "[5]" not in prompts[0]
+    assert r.citations[0].documentId == "d87"
+
+
+def test_second_chance_only_when_the_first_answer_is_no_information(monkeypatch):
+    # first search: nothing about servers -> the LLM says it is not in the sources; restated question finds D87
+    def mix(query):
+        return [D87] if "servers" in query else [D30]
+    r, prompts = two_eyes(monkeypatch, mix, lambda q: [],
+                          ["خطة التعافي عند تعطل الخوادم | disaster recovery plan if all servers fail",
+                           "The IT team restores the systems within 4 hours [1]."])
+    assert len(prompts) == 2 and "4 hours" in r.answer and "no_evidence" not in r.flags   # rewrite + answer
+
+
+def test_an_answered_question_is_never_restated(monkeypatch):
+    r, prompts = two_eyes(monkeypatch, lambda q: [D87], lambda q: [], ["The IT team restores within 4 hours [1]."])
+    assert len(prompts) == 1 and "4 hours" in r.answer
+
+
+def test_no_second_chance_without_time_left(monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "ANSWER_DEADLINE", 10)
+    def mix(query):
+        return [D87] if "servers" in query else [D30]
+    r, prompts = two_eyes(monkeypatch, mix, lambda q: [], ["servers restated"])
+    assert prompts == [] and r.flags == ["no_evidence"]

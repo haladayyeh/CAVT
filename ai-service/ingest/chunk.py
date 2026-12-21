@@ -11,7 +11,10 @@ Rules:
   * the last sentence of a chunk is repeated at the start of the next one;
   * a heading (الفصل، المادة، Section ...) starts a new chunk;
   * a table row ("Col: Val | Col: Val") is never cut (unless longer than 300 words);
-  * with `meta`, every chunk starts with [title | department | status | version | date].
+  * with `meta`, every chunk starts with [title | department | status | version | date];
+  * a chunk inside a section that does not start with its heading carries it on its second line
+    ("§ الفصل الخامس: الإجازات"), so a passage deep in a long manual still says what it is about
+    (search by words and by meaning, and the LLM). It counts towards the 300 words.
 """
 from __future__ import annotations
 
@@ -27,6 +30,8 @@ HARD_LIMIT = 300             # header included
 OVERLAP_LIMIT = 60           # a longer last sentence is not repeated
 HEADER_FIELDS = ("title", "department", "status", "version", "date")
 CELL_SEPARATOR = " | "
+SECTION_MARK = "§ "
+SECTION_WORDS = 13           # room kept for the section line: heading_title() keeps at most 12 words
 SENTENCE_END = re.compile(r"(?<=[.!?؟…])\s+")
 LIST_MARKER = re.compile(r"^\(?(?:\d{1,3}|[أ-ي]|[a-zA-Z])[.)]$")   # "1." or "أ." alone
 SPACES = re.compile(r"[ \t\u00a0]+")
@@ -58,6 +63,16 @@ def heading_title(line: str) -> str:
     return line.strip(" :-")
 
 
+def with_section(body: str, title: str | None) -> str:
+    """The body, with "§ <section heading>" on top when the body does not already start with that heading."""
+    if not title:
+        return body
+    first = body.lstrip().split("\n", 1)[0].strip()
+    if is_heading(first) and heading_title(first) == title:
+        return body
+    return f"{SECTION_MARK}{title}\n{body}"
+
+
 def header(meta: dict | None) -> str:
     values = [str((meta or {}).get(field) or "").strip() for field in HEADER_FIELDS]
     if not any(values):
@@ -70,7 +85,7 @@ def chunk_pages(pages: list[dict], source_path: str | os.PathLike, meta: dict | 
                 hard_limit: int = HARD_LIMIT) -> list[dict]:
     """Raises ValueError for answer_key sources and for impossible sizes."""
     head = header(meta)
-    budget = hard_limit - words(head)          # words left for the body
+    budget = hard_limit - words(head) - SECTION_WORDS   # words left for the body
     if budget < 1 or max_words < 1 or not 0 <= min_words <= max_words:
         raise ValueError("need 0 <= min_words <= max_words and room for the header")
     target = min(max_words, budget)
@@ -84,7 +99,8 @@ def chunk_pages(pages: list[dict], source_path: str | os.PathLike, meta: dict | 
     for page in pages:
         units = list(_units(page.get("text", ""), target))
         for body, title, section in _pack(units, target, min(min_words, target), budget, section):
-            chunks.append({"text": f"{head}\n{body}" if head else body, "source": source,
+            text = with_section(body, title)
+            chunks.append({"text": f"{head}\n{text}" if head else text, "source": source,
                            "page": page["page"], "chunk_index": len(chunks),
                            "section": title, "ocr_conf": page.get("ocr_conf"),
                            "needs_ocr": page.get("needs_ocr", False),

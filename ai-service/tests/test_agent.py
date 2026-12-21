@@ -222,3 +222,44 @@ def test_no_second_chance_without_time_left(monkeypatch):
         return [D87] if "servers" in query else [D30]
     r, prompts = two_eyes(monkeypatch, mix, lambda q: [], ["servers restated"])
     assert prompts == [] and r.flags == ["no_evidence"]
+
+
+def test_second_chance_never_answers_with_a_quote(monkeypatch):
+    # the restated question finds a report whose TITLE overlaps the words: a quote of it is not an answer
+    report = {"chunkId": 5, "documentId": "d05", "title": "تقرير المشتريات للربع الثالث 2026", "status": "approved",
+              "text": "تقرير المشتريات للربع الثالث 2026"}
+    agent._cache.clear()
+
+    class FakeTools:
+        def __init__(self, jwt): pass
+        async def search(self, query, embedding=None, top_k=8, **k): return [report] if "audit" in query else []
+        async def followups(self, *a, **k): return []
+        async def versions(self, doc_id): return []
+        async def aclose(self): pass
+    monkeypatch.setattr(agent, "ApiTools", FakeTools)
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(agent.levels, "choose_level",
+                        lambda q, hits, *a: (1, "clear_sentence") if hits else (0, "no_evidence"))
+    async def fake_complete(system, messages): return "procurement audit result"
+    monkeypatch.setattr(llm, "complete", fake_complete)
+    r = asyncio.run(agent.run(ChatRequest(message="شو نتيجة التدقيق عالمشتريات؟", username="u", role="staff"), "jwt"))
+    assert r.flags == ["no_evidence"] and r.citations == []
+
+
+def test_the_llm_saying_conflict_sets_the_flag():
+    assert agent._says_conflict("هناك تناقض بين الاتفاقية ومحضر الاجتماع [1][2]")
+    assert agent._says_conflict("The sources conflict: 12 months [1] vs 6 months [2].")
+    assert not agent._says_conflict("لا يوجد تعارض بين المصدرين [1]")
+    assert not agent._says_conflict("There is no conflict between the sources [1].")
+    assert not agent._says_conflict("يحق لرئيس القسم الموافقة حتى 3,000 دينار [1]")
+
+
+def test_second_chance_needs_a_document_the_llm_had_not_read(monkeypatch):
+    # first time the LLM read the procurement report and said it does not answer; the restated question brings the
+    # same report back and the LLM stretches it into "the audit result": rejected, the uniform answer stays
+    report = {"chunkId": 7, "documentId": "d87", "title": "Procurement report Q3", "status": "approved", "page": 1,
+              "text": "Total procurement in Q3 was 412,500 JOD across 63 purchase orders."}
+    other_page = {**report, "chunkId": 8, "page": 2}         # same document, another passage (no cache hit)
+    r, prompts = two_eyes(monkeypatch, lambda q: [other_page] if "audit" in q else [report], lambda q: [],
+                          ["NO_EVIDENCE", "audit result procurement", "The audit found 412,500 JOD [1]."])
+    assert len(prompts) == 3 and r.flags == ["no_evidence"]

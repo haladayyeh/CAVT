@@ -126,6 +126,19 @@ def _conflict_note(conflict: list[int] | None, top: list[dict], hits: list[dict]
             "Show the value of each, with its citation, and say they conflict. Do not decide which one is right.")
 
 
+# The prompt tells the LLM to show both sides and say so when the sources contradict each other: when it says so,
+# the answer gets the conflict flag, also when the rules (same numbers, a reported discrepancy) missed it, e.g. an
+# Arabic letter against English minutes. "No conflict" / "لا يوجد تعارض" does not count.
+_CONFLICT_WORDS = re.compile(r"تناقض|تعارض|متعارض|conflict|contradict", re.IGNORECASE)
+_NO_CONFLICT = re.compile(r"(لا|ليس|دون|بدون|عدم|غير)\s+(يوجد\s+|هناك\s+|أي\s+|اي\s+)*(تناقض|تعارض)|"
+                          r"\bno\s+(\w+\s+)?(conflict|contradiction)|\bnot?\s+(\w+\s+)?contradict", re.IGNORECASE)
+
+
+def _says_conflict(answer: str) -> bool:
+    text = _NO_CONFLICT.sub("", answer or "")
+    return bool(_CONFLICT_WORDS.search(text))
+
+
 def _says_no_evidence(answer: str) -> bool:
     """The agreed NO_EVIDENCE token, or a model that ignored it and wrote the same thing in words."""
     a = answer.strip().strip("*#> ").lower()
@@ -173,7 +186,8 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
     English) and searched again. Questions answered the first time are never touched; only failing ones pay the
     extra seconds. Same permissions: the second search goes through the same API."""
     started = time.monotonic()
-    response = await _run(req, user_jwt)
+    read: set = set()                   # documents the LLM already read the first time
+    response = await _run(req, user_jwt, read=read)
     left = config.ANSWER_DEADLINE - (time.monotonic() - started)
     if not (config.SECOND_CHANCE and "no_evidence" in response.flags and llm.available() and not req.history
             and _llm_busy < config.LLM_MAX_BUSY and left > config.SECOND_CHANCE_MIN_SECONDS):
@@ -182,7 +196,11 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
         second = await asyncio.wait_for(_second_chance(req, user_jwt), timeout=left)
     except asyncio.TimeoutError:
         return response
-    found = second is not None and "no_evidence" not in second.flags
+    # only NEW evidence counts: if the answer cites only documents the LLM already read and judged as not
+    # answering the first time, the restated question just stretched them (a procurement report taken as the
+    # audit result the user may not see). A document found only by the restated question is new evidence.
+    found = second is not None and "no_evidence" not in second.flags \
+        and any(str(c.documentId) not in read for c in second.citations)
     log.info("second chance: %s", "answered" if found else "still nothing")   # no question text in the log
     return second if found else response
 
@@ -197,7 +215,7 @@ async def _second_chance(req: ChatRequest, user_jwt: str) -> ChatResponse | None
     return await _run(req, user_jwt, restated) if restated else None
 
 
-async def _run(req: ChatRequest, user_jwt: str, restated: str = "") -> ChatResponse:
+async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | None = None) -> ChatResponse:
     ar = is_arabic(req.message)
     looked_for = f"{req.message} {restated}".strip()     # what is searched; the LLM still answers req.message
     tools = ApiTools(user_jwt)
@@ -225,6 +243,11 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "") -> ChatRespo
         latest = await _latest_version(req.message, hits, tools) if reason != "followups" else None
     finally:
         await tools.aclose()
+
+    if restated and level != 2:
+        # second chance: only an answer the LLM wrote after reading the new sources counts. A quote or a list
+        # chosen by word overlap with a restated question is too weak (it once quoted a report's title).
+        return ChatResponse(answer=_t("no_evidence", ar), flags=["no_evidence"])
 
     # ---- level 0: follow-ups (structured data, no LLM) ----
     if followups is not None:
@@ -283,6 +306,8 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "") -> ChatRespo
         # a short letter crowded out by a long manual): the first 3 stay exactly as before
         seen = {search.key(h) for h in top}
         top += [h for h in by_meaning if search.key(h) not in seen][:config.MEANING_SOURCES]
+        if read is not None:
+            read.update(str(h.get("documentId")) for h in top)
         excerpts = [_excerpt(req.message, h, skip) for h in top]
         sources = [f"{h['title']} (status: {h.get('status')}, date: {h.get('docDate')}, page: {h.get('page')})\n{x}"
                    for h, x in zip(top, excerpts)]
@@ -312,7 +337,7 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "") -> ChatRespo
             check = grounding.check(answer, excerpts)
             used = [top[n - 1] for n in check["cited"] if 1 <= n <= len(top)] or top
             flags = _flags(used)
-            if conflict:
+            if conflict or _says_conflict(answer):
                 flags.add("conflict")
             if not check["ok"]:
                 answer += "\n\n" + _t("unverified", ar)
@@ -321,6 +346,9 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "") -> ChatRespo
             if key:
                 _cache_put(key, response)
             return response
+
+    if restated:      # second chance, the LLM busy or too slow: no quote (see above), the first answer stands
+        return ChatResponse(answer=_t("no_evidence", ar), flags=["no_evidence"])
 
     # ---- level 1: the exact sentence from the source (no LLM) ----
     picks = levels.best_sentences(req.message, hits, k=1, skip=skip)

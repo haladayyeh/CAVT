@@ -18,6 +18,17 @@ RERANKER = os.getenv("RERANKER", "none")
 RERANK_MODE = os.getenv("RERANK_MODE", "only")         # only (reranker order) | fuse (search + reranker, rerank.fuse)
 RERANK_TOP = int(os.getenv("RERANK_TOP", "8"))          # results the reranker reads (the rest keep the search order)
 RERANK_TOKENS = int(os.getenv("RERANK_TOKENS", "256"))  # per (question, passage) pair
+# On a CPU the reranker steps aside while the machine is busy; on a GPU (docker-compose.gpu.yml) it always runs.
+RERANK_SKIP_WHEN_BUSY = os.getenv("RERANK_SKIP_WHEN_BUSY", "1") == "1"
+
+
+def device() -> str:
+    """"cuda" when the image has CUDA torch and the container sees a GPU (docker-compose.gpu.yml), else "cpu"."""
+    try:
+        import torch
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    except Exception:
+        return "cpu"
 # Results asked from the API (it filters permissions in SQL): 20 for the reranker to choose from, else 8, the order
 # every measurement without the reranker was made with (the API's first 8 differ with a larger topK).
 SEARCH_POOL = int(os.getenv("SEARCH_POOL", "20" if RERANKER not in ("", "none") else "8"))

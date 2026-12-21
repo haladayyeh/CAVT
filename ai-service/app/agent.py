@@ -19,9 +19,8 @@ import re
 import time
 from collections import OrderedDict
 
-from . import config, embeddings, grounding, levels, llm, rerank, versions
+from . import config, embeddings, grounding, levels, llm, rerank, search, versions
 from .api_client import ApiTools
-from .dialect import expand
 from .normalize import is_arabic, normalize
 from .schemas import ChatRequest, ChatResponse, Citation
 
@@ -173,7 +172,7 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
         # embedded or reranked, the service keeps answering the others (follow-ups, lists, quotes)
         query_vec = (await asyncio.to_thread(embeddings.embed, [req.message]))[0]
         global _llm_busy
-        pool = await tools.search(expand(req.message), embedding=query_vec, top_k=config.SEARCH_POOL)
+        pool = await search.find(tools, req.message, query_vec, config.SEARCH_POOL)
         # two stages: the API finds the topic, the reranker reads each passage with the question and puts what
         # answers first. No cap per document: the answer may be the third passage of the same manual.
         hits = (await asyncio.to_thread(rerank.order, req.message, pool, _llm_busy > 0))[:config.SEARCH_KEEP]

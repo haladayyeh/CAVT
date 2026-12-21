@@ -22,3 +22,21 @@ def expand(question: str) -> str:
         elif w.startswith("عال") and len(w) > 4:                            # عالمشتريات -> المشتريات
             extra.append(w[1:])
     return (q + " " + " ".join(extra)).strip()
+
+
+REWRITE_PROMPT = (
+    "Rewrite the user's question for a document search. Output ONE line: the question in Modern Standard Arabic, "
+    "then ' | ', then the same question in English. Keep names, numbers and codes. No answer, no explanation.")
+
+
+async def rewrite(question: str) -> str:
+    """Layer 2: the local LLM restates the question in MSA and English (one line), or "" if no LLM / it fails.
+    Measured only for now (tools/meaning_probe.py): it costs one LLM call before the search."""
+    from . import llm
+    if not llm.available():
+        return ""
+    try:
+        text = await llm.complete(REWRITE_PROMPT, [{"role": "user", "content": question}])
+    except Exception:
+        return ""
+    return " ".join((text or "").split())[:400]

@@ -33,6 +33,8 @@ def device() -> str:
 # every measurement without the reranker was made with (the API's first 8 differ with a larger topK).
 SEARCH_POOL = int(os.getenv("SEARCH_POOL", "20" if RERANKER not in ("", "none") else "8"))
 SEARCH_KEEP = 8                                         # results the agent works with
+# app/search.py: how much more the MEANING of the question counts than its keywords (1 = the API's equal mix).
+MEANING_WEIGHT = float(os.getenv("MEANING_WEIGHT", "1"))
 PER_DOCUMENT = 2             # only measured (tools/retrieval_probe.py), not used: a cap may push out the answer
 
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "none")      # none | ollama (local, recommended) | anthropic | openai

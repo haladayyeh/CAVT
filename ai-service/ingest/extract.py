@@ -24,6 +24,7 @@ import sys
 import unicodedata
 import zipfile
 import zlib
+from collections import Counter
 from pathlib import Path
 
 from docx import Document
@@ -40,6 +41,17 @@ PAGE_BREAK = "\f"
 JUNK = re.compile("[\x00-\x08\x0b-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 # Some PDFs give the lam-alef glyph reversed: "الإجراء" comes out as "اإلجراء"
 BROKEN_LAM_ALEF = re.compile("ا[أإآ]ل")
+# Arabic letters, and the marks (tashkeel) that sit on them
+LETTERS = "\u0621-\u064a"
+MARKS = "\u064b-\u065f\u0670"
+WORD = re.compile(f"[{LETTERS}{MARKS}]+")
+# a mark with no letter before it: pdftotext leaves the damma of "يُسجَّل" in front of the word
+ORPHAN_MARK = re.compile(f"(?<![{LETTERS}{MARKS}])[{MARKS}]+")
+# pdftotext puts a punctuation mark of a right-to-left line before the word that follows it:
+# "الدوام :الرسمي" and "السنوية .ولا" -> "الدوام: الرسمي", "السنوية. ولا"
+STRAY_PUNCTUATION = re.compile(f"(?<=[{LETTERS}0-9]) ([.،؛:؟!])(?=[{LETTERS}])")
+# "المادة :55يسجل" -> "المادة 55: يسجل"
+ARTICLE_NUMBER = re.compile(f"\\b(المادة|الفصل|الباب|البند|المواد)[ \\t]*:(\\d+)[ \\t]*(?=[{LETTERS}])")
 # placeholder kept while reading a .docx, to know which page each picture is on
 IMAGE_MARK = re.compile("\ue000([^\ue001]*)\ue001")
 IMAGE_TAGS = (qn("a:blip"), "{urn:schemas-microsoft-com:vml}imagedata")
@@ -55,7 +67,10 @@ def extract_pages(path: str | os.PathLike) -> list[dict]:
     if suffix == ".pdf":
         texts = _pdf_texts(path)
         pictured = _pdf_image_pages(path)
-        pages = [(text, number in pictured) for number, text in enumerate(texts, start=1)]
+        reference = _reference_words(path)
+        pages = [(repair_arabic(clean_text(text), reference[number - 1]
+                                if number <= len(reference) else None), number in pictured)
+                 for number, text in enumerate(texts, start=1)]
     elif suffix == ".docx":
         pages = [(IMAGE_MARK.sub("", text), bool(IMAGE_MARK.search(text)))
                  for text in _docx_raw_pages(_open_docx(path))]
@@ -99,6 +114,65 @@ def has_broken_lam_alef(text: str) -> bool:
 def clean_text(text: str) -> str:
     text = JUNK.sub("", unicodedata.normalize("NFKC", text))
     return "\n".join(line.rstrip() for line in text.split("\n")).strip("\n")
+
+
+def _key(word: str) -> str:
+    return re.sub(f"[{MARKS}]", "", word)
+
+
+def _reference_words(path: Path) -> list[Counter]:
+    """Per page, the words PyMuPDF reads when it is not allowed to invent spaces.
+
+    pdftotext measures the gap between glyphs. A letter with its own mark glyph (shadda, damma,
+    the hamza of ؤ) leaves a gap, and it writes a space inside the word: "يُسجَّل" becomes "يسَّج ل",
+    "المؤسسة" becomes "المو سسه". PyMuPDF with TEXT_INHIBIT_SPACES only writes the spaces that are
+    in the file, so its words are whole. Its line order is worse, which is why pdftotext stays the
+    text and this is only a list of words. [] when PyMuPDF is not installed or cannot read the file.
+    """
+    try:
+        import pymupdf
+        flags = getattr(pymupdf, "TEXT_INHIBIT_SPACES", 2)
+        with pymupdf.open(str(path)) as document:
+            return [Counter(_key(word) for word in WORD.findall(
+                unicodedata.normalize("NFKC", page.get_text("text", flags=flags))))
+                    for page in document]
+    except Exception:  # a missing library or a file it cannot open: the text is used as it is
+        return []
+
+
+def repair_arabic(text: str, reference: Counter | None = None) -> str:
+    """Undo what pdftotext does to Arabic: orphan marks, split words, and punctuation on the wrong side.
+
+    reference = the words of the same page (see _reference_words). Two neighbouring words are
+    joined only when their joined form is on the page more often than either of them alone, so
+    two real words are never glued.
+    """
+    text = ORPHAN_MARK.sub("", text)
+    text = STRAY_PUNCTUATION.sub(r"\1 ", text)
+    text = ARTICLE_NUMBER.sub(r"\1 \2: ", text)
+    if reference:
+        text = "\n".join(_join_split_words(line, reference) for line in text.split("\n"))
+    return text
+
+
+def _join_split_words(line: str, reference: Counter) -> str:
+    """Remove the space inside a word that was cut in two (or three) pieces."""
+    words = list(WORD.finditer(line))
+    drop: list[int] = []         # positions of the spaces to remove
+    i = 0
+    while i < len(words):
+        for count in (3, 2):
+            group = words[i:i + count]
+            if len(group) < count or any(line[a.end():b.start()] != " "
+                                         for a, b in zip(group, group[1:])):
+                continue
+            keys = [_key(word.group()) for word in group]
+            if reference["".join(keys)] > max(reference[key] for key in keys):
+                drop += [word.end() for word in group[:-1]]
+                i += count - 1
+                break
+        i += 1
+    return "".join(char for position, char in enumerate(line) if position not in set(drop))
 
 
 def _page(number: int, text: str, has_images: bool, suffix: str) -> dict:

@@ -42,7 +42,7 @@ PAGE_MODES = (4, 6)      # tesseract --psm: 4 = one column of blocks, 6 = one si
 SMALLER = (2 / 3, 1 / 2)  # 200 and 150 dpi for a page drawn at 300
 SHRINKABLE = 1200        # pixels on the short side; smaller images are not shrunk
 DEFAULT_DPI = 300
-CACHE_VERSION = "4"      # raise it when the OCR steps change
+CACHE_VERSION = "6"      # raise it when the OCR steps change
 TIMEOUT_SECONDS = 180
 INSTALL_HINT = ("tesseract not found: sudo apt install tesseract-ocr "
                 "tesseract-ocr-ara tesseract-ocr-osd")
@@ -288,11 +288,15 @@ def _score(values: list[float]) -> float:
     """How good a reading looks: the sure words, weighted by how sure tesseract is.
 
     The mean alone prefers a short reading that skipped most of the page, and the
-    number of words alone prefers noise (noise has many unsure "words"). On the 18
-    scans of the hard set this rule chose a reading within 2 points of the best one.
+    number of words alone prefers noise. A shadowed or speckled scan read as noise gives
+    thousands of "words" and a few hundred of them still pass SURE_WORD by chance, so the
+    sure words also count by their share of all words: 220 sure of 1,364 (noise) is worth
+    much less than 57 sure of 113 (the real text of the same page).
     """
+    if not values:
+        return 0.0
     sure = sum(c >= SURE_WORD for c in values)
-    return sure * _mean(values) ** 2
+    return sure * (sure / len(values)) * _mean(values) ** 2
 
 
 def _smaller(image, scale: float):
@@ -322,6 +326,7 @@ def _read(image, has_osd: bool, dpi: int | None) -> tuple[str, list[float]]:
         return [picture] if straight is picture else [picture, straight]
 
     pictures = versions(image)
+    upright = pictures      # the page as it came, before anyone guessed that it is turned
     for picture in pictures:
         consider(picture)
     if has_osd and _mean(best[1]) < LOW_CONFIDENCE:
@@ -341,13 +346,16 @@ def _read(image, has_osd: bool, dpi: int | None) -> tuple[str, list[float]]:
         for picture in pictures:
             consider(picture, scale)
     if _mean(best[1]) < GOOD_CONFIDENCE:
-        # cleaning can erase the dots of small letters, so it must earn its place
-        for picture in pictures[-1:]:
-            cleaned = imageclean.cleaned(picture)
-            if cleaned:
-                consider(cleaned)
+        # a shadow, a fold or speckle makes tesseract read noise: even the light out first.
+        # Cleaning can erase the dots of small letters, so it must earn its place
+        # The turn was guessed from a noise reading, so it can be wrong: the page as it came is cleaned too
+        for picture in upright[-1:] + ([] if pictures is upright else pictures[-1:]):
+            for copy in (imageclean.flattened(picture), imageclean.cleaned(picture)):
+                if copy is None or _mean(best[1]) >= GOOD_CONFIDENCE:
+                    continue
+                consider(copy)
                 if large and _mean(best[1]) < GOOD_CONFIDENCE:
-                    consider(cleaned, SMALLER[0])
+                    consider(copy, SMALLER[0])
     return best
 
 

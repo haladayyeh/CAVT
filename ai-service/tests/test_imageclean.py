@@ -50,3 +50,32 @@ def test_pillow_images_go_in_and_come_out():
     turned = imageclean.straightened(Image.fromarray(page(5)))
     assert turned.size == flat.size and abs(imageclean.tilt(np.asarray(turned))) < 0.5
     assert set(np.unique(np.asarray(imageclean.cleaned(flat)))) <= {0, 255}
+
+
+def shadowed_page():
+    """Thin grey text lines on a page that goes from white to dark grey, like a scan with a shadow."""
+    image = np.full((1000, 800), 255, np.float32)
+    for y in range(120, 880, 60):
+        image[y:y + 5, 100:700] = 70
+    ramp = np.linspace(1.0, 0.3, 800, dtype=np.float32)[None, :]
+    return (image * ramp).astype(np.uint8)
+
+
+def test_flatten_gives_black_and_white_and_keeps_the_text_in_the_shadow():
+    scan = shadowed_page()
+    flat = imageclean.flatten(scan)
+    assert set(np.unique(flat)) <= {0, 255}
+    # the text is black and the paper white, on the bright side and on the dark side
+    for x in (150, 650):
+        assert flat[122, x] == 0 and flat[100, x] == 255 and flat[150, x] == 255
+    # one threshold for the whole page turns the dark side of the paper black: the text is lost
+    plain = cv2.threshold(scan, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)[1]
+    assert plain[100, 650] == 0
+    assert (flat[:, 700:] == 0).mean() < 0.01
+
+
+def test_flattened_works_on_pillow_images_and_leaves_the_size():
+    Image = pytest.importorskip("PIL.Image")
+    result = imageclean.flattened(Image.fromarray(shadowed_page()))
+    assert result.size == (800, 1000)
+    assert set(np.unique(np.asarray(result))) <= {0, 255}

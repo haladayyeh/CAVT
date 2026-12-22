@@ -3,6 +3,8 @@
 
 straighten()  fixes a small tilt (deskew).
 clean()       removes scanner noise: median blur, then black/white with Otsu.
+flatten()     evens out the light first (a shadow, a fold or a vignette on the scan), then as clean().
+              Without it tesseract reads the speckle of such a page as thousands of "words".
 
 The tilt is measured from the text lines: the angle where the rows of the page are
 sharpest (lines of text, then white gaps). It stays right when the scan has a dark
@@ -66,6 +68,20 @@ def clean(gray):
                          cv2.THRESH_BINARY | cv2.THRESH_OTSU)[1]
 
 
+def flatten(gray):
+    """Divide the page by its own background, then black/white with Otsu.
+
+    The background is the page with its ink removed (a wide dilate, then a wide median), so a
+    dark corner, a shadow or a horizontal fold becomes plain white and only the ink is left.
+    The window follows the size of the page: 51 pixels for a page drawn at 300 dpi.
+    """
+    window = max(15, (min(gray.shape) // 48) | 1)
+    background = cv2.medianBlur(cv2.dilate(gray, np.ones((window // 3 | 1,) * 2, np.uint8)), window)
+    even = cv2.divide(gray, background, scale=255)
+    return cv2.threshold(cv2.medianBlur(even, 3), 0, 255,
+                         cv2.THRESH_BINARY | cv2.THRESH_OTSU)[1]
+
+
 def _apply(image, operation):
     """Run `operation` on a Pillow image; return a new image, or None."""
     if not available():
@@ -84,3 +100,8 @@ def straightened(image):
 def cleaned(image):
     """A black and white copy without scanner noise, or None without OpenCV."""
     return _apply(image, clean)
+
+
+def flattened(image):
+    """A black and white copy with the uneven light removed, or None without OpenCV."""
+    return _apply(image, flatten)

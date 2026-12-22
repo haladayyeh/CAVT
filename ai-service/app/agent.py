@@ -54,6 +54,8 @@ MSG = {
                "en": "Latest approved version: {t} ({v}, dated {d}) [1]"},
     "newer_draft": {"ar": "⚠ في إصدار أحدث لسا مش معتمد: {t} ({v}، حالته {s}). لا تعتمدوا عليه قبل الاعتماد.",
                     "en": "⚠ A newer version exists but is not approved yet: {t} ({v}, {s}). Do not rely on it yet."},
+    "busy": {"ar": "هالسؤال بدو قراءة أطول من المعتاد والنظام مشغول هلأ. جرّب كمان دقيقة.",
+             "en": "This question needs a longer read and the system is busy right now. Please try again in a minute."},
     "unverified": {"ar": "تنبيه: تحققوا من الأرقام بالمصادر قبل الاعتماد عليها.",
                    "en": "Warning: check the numbers against the sources before relying on them."},
 }
@@ -173,6 +175,38 @@ async def _latest_version(question: str, hits: list[dict], tools) -> tuple[dict,
             approved, newer = versions.pick(family)
             return (approved, newer) if approved else None
     return None
+
+
+def _renumber(answer: str, cited: list[int], sent: int) -> str:
+    """The sources shown are only the ones the answer cites, numbered 1, 2...: the [n] in the text must say the
+    same ("[4]" once pointed at a list of two). A number we never sent is left as it is (grounding flags it)."""
+    order = {n: i for i, n in enumerate((n for n in cited if 1 <= n <= sent), 1)}
+    return re.sub(r"\[(\d+)\]", lambda m: f"[{order.get(int(m.group(1)), m.group(1))}]", answer)
+
+
+def _needs_bridge(question: str, top: list[dict], reason: str) -> bool:
+    if reason == "semantic_match":               # the question's words are not in the sources: same meaning only
+        return True
+    ar = is_arabic(question)
+    other = sum(is_arabic(h.get("text") or "") != ar for h in top)
+    return other * 2 > len(top)                  # most sources are in the other language
+
+
+_restated: "OrderedDict[str, str]" = OrderedDict()
+
+
+async def _restate(question: str) -> str:
+    """dialect.rewrite (MSA | English, one line), kept for the same question so a repeat costs nothing."""
+    key = normalize(question)
+    if key in _restated:
+        _restated.move_to_end(key)
+        return _restated[key]
+    text = await rewrite(question)
+    if text:
+        _restated[key] = text
+        while len(_restated) > config.ANSWER_CACHE_SIZE:
+            _restated.popitem(last=False)
+    return text
 
 
 def _title_list(term: str, found: dict, ar: bool) -> ChatResponse:
@@ -347,13 +381,25 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
         top += [h for h in by_meaning if search.key(h) not in seen][:config.MEANING_SOURCES]
         if read is not None:
             read.update(str(h.get("documentId")) for h in top)
-        excerpts = [_excerpt(req.message, h, skip) for h in top]
+        # the question in the sources' language too, when the words cannot meet: an English question on Arabic
+        # sources (or the reverse), or dialect far from the documents' words. Without it the excerpt kept the
+        # passage's first sentences (no shared word) and cut the one with the answer ("lab equipment tender winner":
+        # the award to Al-Mizan was cut, the LLM honestly said it found nothing).
+        bridge = restated
+        if not bridge and _needs_bridge(req.message, top, reason) and _llm_busy < config.LLM_MAX_BUSY:
+            _llm_busy += 1
+            try:
+                bridge = await _restate(req.message)
+            finally:
+                _llm_busy -= 1
+        excerpts = [_excerpt(f"{req.message} {bridge}".strip(), h, skip) for h in top]
         sources = [f"{h['title']} (status: {h.get('status')}, date: {h.get('docDate')}, page: {h.get('page')})\n{x}"
                    for h, x in zip(top, excerpts)]
         note = _conflict_note(conflict, top, hits)
         messages = [*({"role": t.role, "content": t.content} for t in req.history),
                     {"role": "user", "content": "Sources:\n" + "\n\n".join(f"[{i}] {s}" for i, s in enumerate(sources, 1))
-                     + note + f"\n\nQuestion: {req.message}"}]
+                     + note + f"\n\nQuestion: {req.message}"
+                     + (f"\n(The same question in Arabic | English: {bridge})" if bridge else "")}]
         key = None if req.history else _cache_key(req.message, top, note)
         if key and (cached := _cache_get(key)):
             return cached
@@ -375,6 +421,7 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
         if answer:
             check = grounding.check(answer, excerpts)
             used = [top[n - 1] for n in check["cited"] if 1 <= n <= len(top)] or top
+            answer = _renumber(answer, check["cited"], len(top))
             flags = _flags(used)
             if conflict or _says_conflict(answer):
                 flags.add("conflict")
@@ -391,6 +438,11 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
 
     # ---- level 1: the exact sentence from the source (no LLM) ----
     picks = levels.best_sentences(req.message, hits, k=1, skip=skip)
+    if level == 2 and reason != "needs_synthesis":
+        # the LLM was needed because the words alone do not answer (weak or meaning-only match), and it is busy or
+        # too slow: a quote chosen by word overlap would be a guess. Only when the words DO answer and the LLM was
+        # asked just to explain or show a conflict (needs_synthesis) is the exact sentence a safe fallback (it once quoted a report's letterhead for an audit question). Say so honestly.
+        return ChatResponse(answer=_t("busy", ar), flags=[])
     if picks and not conflict and hits[picks[0]["hit_index"]].get("status") == "superseded":
         # the best sentence is in an old version (a newer one exists): quote the current document when it answers
         # as well. Not for drafts: a draft may be the only document there is (a new schedule).

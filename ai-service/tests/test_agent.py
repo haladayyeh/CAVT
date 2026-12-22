@@ -194,10 +194,13 @@ def two_eyes(monkeypatch, mix, by_meaning, answers):
 
 def test_the_llm_also_reads_the_best_passage_by_meaning(monkeypatch):
     r, prompts = two_eyes(monkeypatch, lambda q: [D87, D30, D01, D02], lambda q: [D87, {**D87, "chunkId": 88}],
-                          ["The IT team restores the systems within 4 hours [4]."])
-    # the mix's first 3 + the meaning list's first passage not already there (chunk 88); D87 is not read twice
-    assert prompts[0].count("Disaster Recovery Plan") == 2 and "[4]" in prompts[0] and "[5]" not in prompts[0]
-    assert r.citations[0].documentId == "d87"
+                          ["خطة التعافي عند تعطل الخوادم | disaster recovery plan if all servers fail",
+                           "The IT team restores the systems within 4 hours [4]."])
+    # words do not meet (semantic match): the question is restated first, then the LLM reads the mix's first 3
+    # + the meaning list's first passage not already there (chunk 88); D87 is not read twice
+    assert "disaster recovery plan" in prompts[1] and "Arabic | English" in prompts[1]
+    assert prompts[1].count("Disaster Recovery Plan") == 2 and "[4]" in prompts[1] and "[5]" not in prompts[1]
+    assert r.citations[0].documentId == "d87" and "[1]" in r.answer and "[4]" not in r.answer   # renumbered
 
 
 def test_second_chance_only_when_the_first_answer_is_no_information(monkeypatch):
@@ -290,3 +293,34 @@ def test_a_quote_on_the_topic_stays_a_quote(monkeypatch):
 def test_the_prompt_forbids_presenting_one_document_as_another():
     # "شو نتيجة التدقيق عالمشتريات؟" once got the procurement report presented as "the audit result"
     assert "never present one document as another" in agent.SYSTEM_PROMPT
+
+
+
+def test_citations_are_renumbered_to_the_sources_shown():
+    # the LLM cited sources 4 and 2 of five; the user sees two sources, numbered 1 and 2
+    assert agent._renumber("Al-Mizan won [4]. Value 87,400 [4]. Decided on 12 August [2].", [2, 4], 5) == \
+        "Al-Mizan won [2]. Value 87,400 [2]. Decided on 12 August [1]."
+    assert agent._renumber("text [7]", [7], 5) == "text [7]"           # never sent: left for grounding to flag
+
+
+def test_the_question_is_bridged_only_when_the_words_cannot_meet():
+    ar = {"text": "القرار الأول: ترسية عطاء الأجهزة المخبرية على شركة الميزان"}
+    en = {"text": "The tender for laboratory equipment was awarded."}
+    assert agent._needs_bridge("lab equipment tender winner", [ar, ar, ar], "weak_match")      # English on Arabic
+    assert not agent._needs_bridge("مين ربح عطاء الأجهزة المخبرية؟", [ar, ar, en], "weak_match")   # same language
+    assert agent._needs_bridge("شو الخطة ازا وقعت السيرفرات كلها؟", [ar], "semantic_match")       # no shared word
+
+
+def test_a_slow_llm_never_turns_into_a_guessed_quote(monkeypatch):
+    # weak match, the LLM times out: no quote chosen by word overlap, an honest "try again"
+    report = {"chunkId": 22, "documentId": "d22", "title": "تقرير المشتريات للربع الثالث 2026", "status": "approved",
+              "text": "تقرير المشتريات للربع الثالث 2026 إجمالي المشتريات 412,500 دينار عبر 63 أمر شراء."}
+    monkeypatch.setattr(agent.levels, "choose_level", lambda *a: (2, "weak_match"))
+
+    async def timeout(system, messages):
+        raise TimeoutError
+    r = ask(monkeypatch, "شو نتيجة التدقيق عالمشتريات؟", [report], llm_answer="unused")
+    monkeypatch.setattr(llm, "complete", timeout)
+    agent._cache.clear()
+    r = asyncio.run(agent.run(ChatRequest(message="شو نتيجة التدقيق عالمشتريات؟", username="u", role="staff"), "jwt"))
+    assert r.citations == [] and "412,500" not in r.answer and r.answer == agent._t("busy", True)

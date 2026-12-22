@@ -157,3 +157,26 @@ def test_the_section_line_is_never_quoted():
     text = "[اللائحة | HR | approved | 1 | 2025]\n§ المادة 73: الإجازات السنوية والرصيد المرحل للموظف\nيجوز ترحيل رصيد الإجازة على ألا يتجاوز عشرة أيام."
     sentences = split_sentences(text)
     assert sentences == ["يجوز ترحيل رصيد الإجازة على ألا يتجاوز عشرة أيام."]
+
+
+def test_the_keyword_search_gets_the_topic_words_only():
+    from app.levels import keywords
+    assert keywords("How many absences is a student allowed?") == "absences student allowed"
+    assert "الغياب" in keywords("قديش مسموحلي اغيب؟").split()          # dialect word looked up without the "؟"
+    assert "قديش" not in keywords("قديش مسموحلي اغيب؟").split()
+    assert keywords("شو هاد؟").startswith("شو هاد")                     # nothing left: the whole question
+
+
+def test_a_sentence_wrapped_by_the_pdf_is_joined_back():
+    text = ("Article 70: Students arriving late to an exam are not allowed inside the exam hall, unless a\n"
+            "specific decision states otherwise.\n"
+            "Article 71: Mobile phones are not allowed.")
+    assert split_sentences(text)[0].endswith("unless a specific decision states otherwise.")
+    assert split_sentences(text)[1].startswith("Article 71")
+
+
+def test_lists_titles_and_table_rows_are_not_joined():
+    assert len(split_sentences("الوثائق المطلوبة للتقديم على المنحة\n1. صورة عن الهوية الشخصية للطالب\n"
+                               "2. كشف علامات الفصل الأخير")) == 3
+    rows = "الاسم: شركة الميزان للتجهيزات | المبلغ: 87,400 دينار\nالاسم: شركة الرؤية للتوريدات | المبلغ: 83,900 دينار"
+    assert len(split_sentences(rows)) == 2

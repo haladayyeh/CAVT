@@ -10,7 +10,7 @@ reference codes), they just no longer decide alone.
 MEANING_WEIGHT = 1 (or 0) keeps the API's own order: one call, exactly as before.
 """
 from . import config
-from .dialect import expand
+from . import levels
 
 K = 60                   # same constant as the API's fusion
 NO_WORDS = "."           # a query with no searchable word: the API then returns the meaning list only
@@ -35,12 +35,12 @@ def fuse(keyword: list[dict], meaning: list[dict], weight: float) -> list[dict]:
 async def find(tools, question: str, query_vec: list[float] | None, top_k: int) -> list[dict]:
     weight = config.MEANING_WEIGHT
     if weight <= 1 or query_vec is None:
-        return await tools.search(expand(question), embedding=query_vec, top_k=top_k)
+        return await tools.search(levels.keywords(question), embedding=query_vec, top_k=top_k)
     try:
-        keyword = await tools.search(expand(question), embedding=None, top_k=LIST_SIZE)
+        keyword = await tools.search(levels.keywords(question), embedding=None, top_k=LIST_SIZE)
         meaning = await tools.search(NO_WORDS, embedding=query_vec, top_k=LIST_SIZE)
     except Exception:            # never fail a question over the search mode: the API's own mix
-        return await tools.search(expand(question), embedding=query_vec, top_k=top_k)
+        return await tools.search(levels.keywords(question), embedding=query_vec, top_k=top_k)
     return fuse(keyword, meaning, weight)[:top_k]
 
 

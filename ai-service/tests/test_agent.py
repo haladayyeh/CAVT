@@ -263,3 +263,30 @@ def test_second_chance_needs_a_document_the_llm_had_not_read(monkeypatch):
     r, prompts = two_eyes(monkeypatch, lambda q: [other_page] if "audit" in q else [report], lambda q: [],
                           ["NO_EVIDENCE", "audit result procurement", "The audit found 412,500 JOD [1]."])
     assert len(prompts) == 3 and r.flags == ["no_evidence"]
+
+
+def test_a_quote_off_the_topic_goes_to_the_llm(monkeypatch):
+    from app import config, embeddings
+    late = {"chunkId": 70, "documentId": "h70", "title": "Student Regulations Handbook", "status": "approved",
+            "text": "Students arriving late to an exam are not allowed inside the exam hall."}
+    monkeypatch.setattr(config, "EMBEDDINGS", "bge-m3")
+    monkeypatch.setattr(config, "QUOTE_MIN_SIMILARITY", 0.5)
+    monkeypatch.setattr(agent.levels, "choose_level", lambda *a: (1, "clear_sentence"))
+    # question and quoted sentence point in different directions: similarity 0
+    monkeypatch.setattr(embeddings, "embed", lambda texts: [[1.0, 0.0] if "absences" in t else [0.0, 1.0] for t in texts])
+    r = ask(monkeypatch, "How many absences is a student allowed?", [late], llm_answer="NO_EVIDENCE")
+    assert r.flags == ["no_evidence"]                     # the LLM read it and said it does not answer
+
+
+def test_a_quote_on_the_topic_stays_a_quote(monkeypatch):
+    from app import config, embeddings
+    monkeypatch.setattr(config, "EMBEDDINGS", "bge-m3")
+    monkeypatch.setattr(config, "QUOTE_MIN_SIMILARITY", 0.5)
+    monkeypatch.setattr(embeddings, "embed", lambda texts: [[1.0, 0.0] for _ in texts])   # similarity 1
+    r = ask(monkeypatch, "قديش بقدر رئيس القسم يوافق عالمشتريات؟", [D01], llm_answer="should not be used")
+    assert "3,000" in r.answer and r.answer.startswith("«")
+
+
+def test_the_prompt_forbids_presenting_one_document_as_another():
+    # "شو نتيجة التدقيق عالمشتريات؟" once got the procurement report presented as "the audit result"
+    assert "never present one document as another" in agent.SYSTEM_PROMPT

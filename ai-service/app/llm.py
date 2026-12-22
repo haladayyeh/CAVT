@@ -58,7 +58,9 @@ async def _ollama(system: str, messages: list[dict]) -> str:
             "stream": False,
             "think": False,                 # answer directly, no long reasoning on CPU
             "keep_alive": "30m",            # keep the model loaded between questions
-            "options": {"temperature": 0.1, "num_ctx": 4096, "num_predict": 250},
+            # temperature 0 + a fixed seed: the same question on the same sources gets the same answer, so a change
+            # in the eval comes from a change in the code, not from chance
+            "options": {"temperature": 0, "seed": 42, "num_ctx": 4096, "num_predict": 250},
         })
         r.raise_for_status()
         data = r.json()

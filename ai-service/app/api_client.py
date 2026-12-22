@@ -23,6 +23,13 @@ class ApiTools:
         r.raise_for_status()
         return r.json()
 
+    async def find_titles(self, term: str, page_size: int = 10) -> dict:
+        """Document Explorer search (title, reference number, correspondent), same access policy in SQL.
+        Returns {"total": n, "rows": [...]}; newest first."""
+        r = await self._client.get("/api/documents", params={"q": term, "pageSize": page_size})
+        r.raise_for_status()
+        return r.json()
+
     async def get_document(self, doc_id: str) -> dict | None:
         r = await self._client.get(f"/internal/documents/{doc_id}")
         return None if r.status_code == 404 else r.raise_for_status().json()

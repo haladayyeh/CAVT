@@ -39,6 +39,11 @@ MEANING_WEIGHT = float(os.getenv("MEANING_WEIGHT", "1"))
 MEANING_SOURCES = int(os.getenv("MEANING_SOURCES", "2"))
 # A question that would end with "no information" is restated by the LLM (MSA + English) and searched once more.
 SECOND_CHANCE = os.getenv("SECOND_CHANCE", "1") == "1"
+# A short message that is a title or a reference number lists every matching document the user may open (titles.py).
+TITLE_SEARCH = os.getenv("TITLE_SEARCH", "1") == "1"
+# A quote (level 1, no LLM) needs cosine(question, quoted sentence) >= this, else the LLM answers. 0 = off.
+# Set from tools/quote_probe.py on both eval sets (good quotes vs wrong quotes), not guessed.
+QUOTE_MIN_SIMILARITY = float(os.getenv("QUOTE_MIN_SIMILARITY", "0"))
 ANSWER_DEADLINE = float(os.getenv("ANSWER_DEADLINE", "80"))    # seconds; the API gives this service 90
 SECOND_CHANCE_MIN_SECONDS = 25                                  # less time left: no second chance
 PER_DOCUMENT = 2             # only measured (tools/retrieval_probe.py), not used: a cap may push out the answer

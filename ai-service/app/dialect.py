@@ -4,6 +4,7 @@ Layer 1 (always, no model): dictionary in dialect.json.
 Layer 2 (optional): the local LLM rewrites the question in MSA. Skipped if no LLM or if it is slow.
 """
 import json
+import re
 from pathlib import Path
 
 from .normalize import normalize
@@ -16,7 +17,7 @@ def expand(question: str) -> str:
     """Normalized question + MSA equivalents of dialect words. Never removes the user's own words."""
     q = normalize(question)
     extra = []
-    for w in q.split():
+    for w in (re.sub(r"[؟?!.,،؛:]+$", "", w) for w in q.split()):     # "اغيب؟" is looked up as "اغيب"
         if w in _DICT:
             extra.append(_DICT[w])
         elif w.startswith("عال") and len(w) > 4:                            # عالمشتريات -> المشتريات

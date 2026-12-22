@@ -13,8 +13,15 @@ from rapidfuzz import fuzz
 from .dialect import expand
 from .normalize import normalize
 
-STOP = set("شو ما ماذا هو هي في من على علي عن الى الي اللي بدي اريد قديش كم كيف وين اين ايمتا متي هل او و ال "
-           "the a an of to in on for is are what which who how when where do does did please".split())
+# Words that carry no topic: never counted in a sentence's coverage and never sent to the keyword search (with
+# "how" or "is" in the query, the OR search matched almost every English passage and long manuals won).
+STOP = set("شو ما ماذا هو هي هم هن انا انت انتي احنا نحن هاد هاي هذا هذه ذلك تلك هناك هنا في من على علي عن الى "
+           "الي اللي التي الذي الذين بدي بدنا اريد نريد قديش كم كيف وين اين ايمتا امتى متي هل او و ال لا مش مو "
+           "بس كمان ايضا شي اشي عشان لانو لان اذا ازا لو مع عند لما ليش لماذا مين ايش اي كل كله كلها يعني طيب "
+           "the a an of to in on at by for from with about as is are was were be been being am what which who whom "
+           "how when where why do does did please i me my we our you your he she it its they them their this that "
+           "these those there here can could should would will shall may might must have has had many much any some "
+           "all very just and or not no so if than then also".split())
 
 _FOLLOWUP = re.compile(r"(ما انرد|ما حدا رد|لسا ما|بدها متابعه|بدو متابعه|متابع|معلق|pending|follow ?up|no reply|unanswered)")
 _FILE_ASK = re.compile(r"^(بدي|اريد|وين|اين|find|show|open)\b.*\b(ال)?(ملف|كتاب|وثيقه|نموذج|دليل|تقرير|document|file|letter|form)")
@@ -41,6 +48,12 @@ def terms(question: str) -> list[str]:
     return [w for w in words if w not in STOP and len(w) > 1]
 
 
+def keywords(question: str) -> str:
+    """What the keyword search gets: the topic words only (+ the dialect dictionary's MSA words). Falls back to
+    the whole question when nothing is left (a question made only of common words)."""
+    return " ".join(dict.fromkeys(terms(question))) or expand(question)
+
+
 # The reader (ingest/chunk.py) starts every passage with "[title | department | status | version | date]".
 # That line is metadata, not content: it never answers a question, so it is never quoted or compared.
 _CHUNK_HEADER = re.compile(r"^\s*\[[^\]\n]*\|[^\]\n]*\]\s*")
@@ -49,8 +62,31 @@ _CHUNK_HEADER = re.compile(r"^\s*\[[^\]\n]*\|[^\]\n]*\]\s*")
 _SECTION_LINE = re.compile(r"^\s*§[^\n]*(\n|$)")
 
 
+_LINE_END = re.compile(r"[.!؟?:؛;]\s*$")
+_LINE_START_NEW = re.compile(r"^\s*([-•*▪◦]|\(?\d{1,3}[.)\-]|\(?[أ-ي][.)]\s|§|المادة|الماده|الفصل|الباب|"
+                             r"article|section|chapter)", re.IGNORECASE)
+WRAP_MIN_WORDS = 6           # a line wrapped by the PDF is long; a list item or a title line is usually short
+
+
+def join_wrapped_lines(text: str) -> str:
+    """PDF text keeps the printed line breaks, so a long sentence came out in two pieces ("... unless a" /
+    "specific decision ..."). A line is joined to the next when it does not end a sentence, is long enough to be
+    a wrapped line, and the next line does not start something new (list item, article, heading). Table rows
+    ("Col: Val | Col: Val") are never joined."""
+    lines = (text or "").split("\n")
+    out: list[str] = []
+    for line in lines:
+        prev = out[-1] if out else ""
+        if (prev.strip() and line.strip() and not _LINE_END.search(prev) and len(prev.split()) >= WRAP_MIN_WORDS
+                and not _LINE_START_NEW.match(line) and " | " not in prev and " | " not in line):
+            out[-1] = prev.rstrip() + " " + line.lstrip()
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
 def split_sentences(text: str) -> list[str]:
-    text = _SECTION_LINE.sub("", _CHUNK_HEADER.sub("", text or ""))
+    text = join_wrapped_lines(_SECTION_LINE.sub("", _CHUNK_HEADER.sub("", text or "")))
     return [s.strip() for s in re.split(r"(?<=[.!؟?])\s+|\n+", text) if len(s.strip()) > 15]
 
 

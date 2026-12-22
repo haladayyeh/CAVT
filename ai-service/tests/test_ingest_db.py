@@ -36,7 +36,13 @@ def ingest(monkeypatch, tmp_path):
     conn = FakeConnection()
     psycopg = types.SimpleNamespace(connect=lambda url: conn)
     config = types.SimpleNamespace(DATABASE_URL="fake")
-    embeddings = types.SimpleNamespace(embed=lambda texts: [[0.0, 1.0] for _ in texts])
+    embedded = []
+
+    def embed(texts):
+        embedded.extend(texts)
+        return [[0.0, 1.0] for _ in texts]
+
+    embeddings = types.SimpleNamespace(embed=embed)
     app = types.SimpleNamespace(config=config, embeddings=embeddings)
     for name, module in {"psycopg": psycopg, "app": app, "app.config": config,
                          "app.embeddings": embeddings}.items():
@@ -46,6 +52,7 @@ def ingest(monkeypatch, tmp_path):
     FakeTools(output=tsv((1, 90, "إجازة"), (1, 80, "سنوية"))).patch(monkeypatch)
     module = importlib.import_module("ingest.ingest")
     monkeypatch.setattr(module, "OCR_CACHE", tmp_path / "cache")
+    conn.embedded = embedded
     yield module, conn
     sys.modules.pop("ingest.ingest", None)
 
@@ -135,3 +142,51 @@ def test_dry_run_reads_everything_and_writes_nothing(ingest, tmp_path, capsys):
     assert "reply=pending due=2026-10-15" in out
     assert "file -> /SharedFolders/Training/Reports" in out
     assert "dry run: 2 read, 1 filing suggestion(s), nothing written" in out
+
+
+HEADER = "المؤسسة التجريبية للتدريب التقني"
+NOTICE = "بيانات اختبار مصطنعة: لا تمثل أي جهة أو شخص حقيقي"
+
+
+def test_lines_on_many_documents_are_not_embedded_but_are_stored(ingest, tmp_path, capsys):
+    module, conn = ingest
+    records = [{"id": str(i), "title": f"t{i}",
+                "text": f"{HEADER}\n{NOTICE}\nنص خاص بالوثيقة رقم {i} عن موضوع مختلف تماما هنا"}
+               for i in range(25)]
+    module.main(write_jsonl(tmp_path, *records))
+    assert len(conn.embedded) == 25
+    assert all(HEADER not in text and NOTICE not in text for text in conn.embedded)
+    assert all("نص خاص بالوثيقة" in text for text in conn.embedded)
+    stored = [row[3] for row in conn.rows("INSERT INTO chunks")]
+    assert all(HEADER in text and NOTICE in text for text in stored)        # chunks.text stays whole
+    assert "2 line(s) that stand on many documents" in capsys.readouterr().out
+
+
+def test_a_small_set_is_embedded_as_it_is(ingest, tmp_path):
+    module, conn = ingest
+    module.main(write_jsonl(tmp_path, *[{"id": str(i), "title": f"t{i}",
+                                         "text": f"{HEADER}\nنص رقم {i} مختلف تماما هنا"} for i in range(3)]))
+    assert all(HEADER in text for text in conn.embedded)
+
+
+def test_a_page_read_too_badly_gets_no_chunks_and_is_listed_for_review(ingest, tmp_path, capsys, monkeypatch):
+    module, conn = ingest
+    make_pdf(tmp_path / "scan.pdf", [""], image_on={1})
+    monkeypatch.setattr(module.quality, "MIN_CONF", 95)       # the fake OCR reads this page at 85
+    module.main(write_jsonl(tmp_path, {"id": "3", "title": "scan", "file": "scan.pdf"}),
+                review_csv=str(tmp_path / "review.csv"))
+    assert conn.rows("INSERT INTO chunks") == []               # nothing of it is searchable
+    assert conn.embedded == []
+    assert conn.rows("INSERT INTO documents")[0][2] == 0.85    # the document is still saved, with its confidence
+    out = capsys.readouterr().out
+    assert "NEEDS MANUAL REVIEW (1)" in out and "scan  pages 1  min confidence 85.0" in out
+    lines = (tmp_path / "review.csv").read_text(encoding="utf-8-sig").splitlines()
+    assert lines[0] == "id,title,file,pages,min_confidence" and lines[1] == "3,scan,scan.pdf,1,85.0"
+
+
+def test_a_readable_scan_is_not_listed(ingest, tmp_path, capsys):
+    module, conn = ingest
+    make_pdf(tmp_path / "scan.pdf", [""], image_on={1})
+    module.main(write_jsonl(tmp_path, {"id": "3", "title": "scan", "file": "scan.pdf"}))
+    assert len(conn.rows("INSERT INTO chunks")) == 1
+    assert "NEEDS MANUAL REVIEW" not in capsys.readouterr().out

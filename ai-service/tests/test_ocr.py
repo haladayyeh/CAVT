@@ -310,3 +310,30 @@ def test_score_prefers_sure_words():
     assert ocr._score([95.0] * 10) > ocr._score([95.0] * 3)
     assert ocr._score([90.0] * 6) > ocr._score([30.0] * 40)
     assert ocr._score([]) == 0
+
+
+def test_score_does_not_let_a_sea_of_unsure_words_win():
+    """What a shadowed scan gave: 1,000 words at 40 and 220 at 70 beat a true reading of 40 words at 90."""
+    noise = [40.0] * 1000 + [70.0] * 220
+    true_reading = [90.0] * 40
+    assert ocr._score(true_reading) > ocr._score(noise)
+    assert ocr._score([90.0] * 40) > ocr._score([90.0] * 20)      # more sure words still win
+
+
+def test_a_wrong_turn_guessed_from_noise_does_not_stop_the_cleaned_copy_of_the_upright_page(monkeypatch, pdf):
+    """A shadowed page read as noise: tesseract guesses it is turned and the noise of the turned copy looks a
+    little better. The black and white copy of the page as it came is the one that reads."""
+    pytest.importorskip("cv2")
+
+    def output(image, config):
+        black_and_white = len(image.getcolors(256) or range(999)) <= 2
+        turned = image.width > image.height
+        if black_and_white and not turned:
+            return tsv((1, 85, "نظيف"))
+        if turned:
+            return tsv(*[(1, 65, f"x{i}") for i in range(12)] + [(1, 20, f"y{i}") for i in range(60)])
+        return tsv(*[(1, 20, f"z{i}") for i in range(80)])
+
+    install(monkeypatch, output=output, rotate=90)
+    page = ocr.run_ocr_on_pages(pdf, scanned(1))[0]
+    assert (page["text"], page["ocr_conf"]) == ("نظيف", 85.0)

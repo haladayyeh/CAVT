@@ -216,3 +216,52 @@ def test_manifest_without_files_explains_why(tmp_path, capsys, content, message)
 def test_missing_manifest_does_not_crash(tmp_path, capsys):
     assert check_manifest(tmp_path / "manifest.csv") == 2
     assert "manifest not found" in capsys.readouterr().out
+
+
+# --- Arabic text of a PDF: what pdftotext breaks and extract.repair_arabic puts right -----------
+
+from collections import Counter  # noqa: E402
+
+
+def page_words(*words):
+    return Counter(extract._key(word) for word in words)
+
+
+def test_a_word_cut_in_two_is_joined_when_the_page_has_the_whole_word():
+    reference = page_words("يسَّجل", "يسَّجل", "الحضور")
+    assert extract.repair_arabic("يسَّج ل الحضور", reference) == "يسَّجل الحضور"
+    # cut in three pieces
+    assert extract.repair_arabic("ي سج ل الحضور", page_words("يسجل", "يسجل")) == "يسجل الحضور"
+
+
+def test_two_real_words_are_never_glued():
+    reference = page_words("في", "في", "المؤسسة", "المؤسسة", "فيالمؤسسة")
+    assert extract.repair_arabic("في المؤسسة", reference) == "في المؤسسة"
+    # the joined form must be more frequent than each part, not just present
+    assert extract.repair_arabic("في المؤسسة", page_words("فيالمؤسسة", "في", "في")) == "في المؤسسة"
+    # no reference (PyMuPDF missing): nothing is joined
+    assert extract.repair_arabic("يسَّج ل الحضور", None) == "يسَّج ل الحضور"
+
+
+def test_the_damma_in_front_of_a_word_and_the_article_number_are_put_right():
+    assert extract.repair_arabic("المادة ُ :55يسَّجل الحضور") == "المادة 55: يسَّجل الحضور"
+    assert extract.repair_arabic("المادة  :164يحظر على الموظف") == "المادة 164: يحظر على الموظف"
+    assert extract.repair_arabic("وُيرفع تقرير") == "وُيرفع تقرير"   # a mark inside a word stays
+
+
+def test_a_colon_or_stop_in_front_of_the_next_word_goes_back_behind_its_own():
+    assert extract.repair_arabic("الدوام :الرسمي") == "الدوام: الرسمي"
+    assert extract.repair_arabic("السنوية .ولا يجوز") == "السنوية. ولا يجوز"
+    # times, numbers and abbreviations are left alone
+    for fine in ("من الساعة 8:00صباحًا", "ص.ب 123", "الدوام: الرسمي", "3.5 أيام"):
+        assert extract.repair_arabic(fine) == fine
+
+
+def test_the_repair_runs_on_every_pdf_page_and_survives_a_missing_pymupdf(tmp_path, monkeypatch):
+    (tmp_path / "a.pdf").write_bytes(b"%PDF-1.4")
+    raw = "المادة  :55يسَّج ل الحضور في الموعد\f"
+    monkeypatch.setattr(extract, "_run_tool", lambda cmd: raw if cmd[0] == "pdftotext" else "")
+    monkeypatch.setattr(extract, "_reference_words", lambda path: [page_words("يسَّجل", "يسَّجل")])
+    assert extract_pages(tmp_path / "a.pdf")[0]["text"] == "المادة 55: يسَّجل الحضور في الموعد"
+    monkeypatch.setattr(extract, "_reference_words", lambda path: [])   # PyMuPDF not there
+    assert extract_pages(tmp_path / "a.pdf")[0]["text"] == "المادة 55: يسَّج ل الحضور في الموعد"

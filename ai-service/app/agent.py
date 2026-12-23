@@ -76,11 +76,16 @@ LLM_SOURCE_CHARS = 450   # per passage: its most relevant sentences, in their or
                          # (measured on CPU: reading the prompt takes 8-20 s of a 10-25 s answer)
 
 
-def _excerpt(question: str, hit: dict, skip: set[str]) -> str:
-    """The passage's most relevant sentences (in document order) within LLM_SOURCE_CHARS. Boilerplate removed."""
+def _excerpt(question: str, hit: dict, skip: set[str], bridge: str = "") -> str:
+    """The passage's most relevant sentences (in document order) within LLM_SOURCE_CHARS. Boilerplate removed.
+    With a bridge (the question restated in Arabic | English) a sentence scores the BEST of its match with the
+    question and with the bridge: the bridge only adds sentences, it never pushes out one that matched the
+    question's own words (mixing both into one list once cut "a phone in the exam hall is cheating")."""
     sents = levels.candidate_sentences(hit, skip)
     q = levels.terms(question)
-    ranked = sorted(range(len(sents)), key=lambda i: levels._coverage(q, sents[i]), reverse=True)
+    b = levels.terms(bridge) if bridge else []
+    ranked = sorted(range(len(sents)), reverse=True,
+                    key=lambda i: max(levels._coverage(q, sents[i]), levels._coverage(b, sents[i]) if b else 0.0))
     keep, size = set(), 0
     for i in ranked:
         if size + len(sents[i]) > LLM_SOURCE_CHARS and keep:
@@ -402,7 +407,7 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
                 bridge = await _restate(req.message)
             finally:
                 _llm_busy -= 1
-        excerpts = [_excerpt(f"{req.message} {bridge}".strip(), h, skip) for h in top]
+        excerpts = [_excerpt(req.message, h, skip, bridge) for h in top]
         sources = [f"{h['title']} (status: {h.get('status')}, date: {h.get('docDate')}, page: {h.get('page')})\n{x}"
                    for h, x in zip(top, excerpts)]
         note = _conflict_note(conflict, top, hits)

@@ -336,3 +336,17 @@ def test_every_question_ends_within_the_deadline(monkeypatch):
     r = asyncio.run(agent.run(ChatRequest(message="شو الخطة ازا وقعت السيرفرات كلها؟", username="u", role="staff"),
                               "jwt"))
     assert r.answer == agent._t("busy", True) and r.citations == []
+
+
+def test_the_bridge_only_adds_sentences_to_an_excerpt(monkeypatch):
+    # the sentence that matches the question's own words stays; the one that matches only the restated question
+    # comes in too when there is room
+    monkeypatch.setattr(agent, "LLM_SOURCE_CHARS", 140)
+    own = "وجود الهاتف المحمول مع الطالب في قاعة الامتحان يعد غشا يستوجب إلغاء المادة."
+    other = "Disaster recovery restores critical systems within four hours."
+    filler = "يتم توزيع أوراق الامتحان على الطلاب بعد دخول القاعة بعشر دقائق."
+    hit = {"text": f"{filler}\n{own}\n{other}"}
+    question = "شو بصير ازا مسكوني ومعي تلفون بالامتحان؟ الهاتف المحمول قاعة الامتحان"
+    bridge = "ماذا يحدث إذا ضبط الطالب يحمل هاتفا أثناء الامتحان | disaster recovery systems hours"
+    text = agent._excerpt(question, hit, set(), bridge)
+    assert own in text and other in text

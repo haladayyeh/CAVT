@@ -296,11 +296,37 @@ def _cell_text(cell) -> str:
     return " ".join(IMAGE_MARK.sub("", " ".join(texts)).split())  # one line
 
 
+_DIGIT = re.compile(r"\d")
+
+
+def _label(text: str) -> bool:
+    return bool(text) and len(text.split()) <= 3 and not _DIGIT.search(text)
+
+
+def _key_value_rows(rows) -> list[str] | None:
+    """A cover or letterhead grid has no header row: every row is "Name | Value | Name | Value"
+    ("رقم الوثيقة | IT-D87 | القسم | تقنية المعلومات", "Ref | MIN/2026/0018 | Date | 2026-07-02").
+    Read with its first row as column names it came out as "رقم الوثيقة: الإصدار | IT-D87: 1", so the version,
+    date, status and owner were lost. Only with 4+ columns: a 2-column table ("الجهة | التحويلة") is a real table."""
+    texts = [[_cell_text(c) for c in cells] for cells in rows]
+    width = len(texts[0])
+    if width < 4 or width % 2 or any(len(r) != width for r in texts):
+        return None
+    if not all(_label(r[i]) for r in texts for i in range(0, width, 2)):
+        return None
+    if not any(_DIGIT.search(r[i]) for r in texts for i in range(1, width, 2)):
+        return None                       # names in every other column, but no value looks like one
+    return [" | ".join(f"{r[i]}: {r[i + 1]}" for i in range(0, width, 2) if r[i + 1]) for r in texts]
+
+
 def _table_text(table: Table) -> str:
-    """One line per data row: "Column: Value | Column: Value" (first row = column names)."""
+    """One line per data row: "Column: Value | Column: Value" (first row = column names).
+    A cover grid with names and values side by side is read row by row (_key_value_rows)."""
     rows = [row.cells for row in table.rows]
     if not rows:
         return ""
+    if (pairs := _key_value_rows(rows)) is not None:
+        return "\n".join(line for line in pairs if line)
     header = [_cell_text(cell) for cell in rows[0]]
     lines = []
     for cells in rows[1:]:

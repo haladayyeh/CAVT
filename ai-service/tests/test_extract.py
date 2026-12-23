@@ -265,3 +265,20 @@ def test_the_repair_runs_on_every_pdf_page_and_survives_a_missing_pymupdf(tmp_pa
     assert extract_pages(tmp_path / "a.pdf")[0]["text"] == "المادة 55: يسَّجل الحضور في الموعد"
     monkeypatch.setattr(extract, "_reference_words", lambda path: [])   # PyMuPDF not there
     assert extract_pages(tmp_path / "a.pdf")[0]["text"] == "المادة 55: يسَّج ل الحضور في الموعد"
+
+
+def test_a_cover_grid_of_names_and_values_is_read_row_by_row():
+    from docx.table import Table
+    doc = Document()
+    grid = doc.add_table(rows=2, cols=4)
+    for r, row in enumerate([["رقم الوثيقة", "IT-D87", "القسم", "تقنية المعلومات"],
+                             ["الإصدار", "1", "التاريخ", "2026-12-03"]]):
+        for c, value in enumerate(row):
+            grid.cell(r, c).text = value
+    assert extract._table_text(grid) == ("رقم الوثيقة: IT-D87 | القسم: تقنية المعلومات\n"
+                                         "الإصدار: 1 | التاريخ: 2026-12-03")
+    plain = doc.add_table(rows=2, cols=2)       # a real table keeps its first row as column names
+    for r, row in enumerate([["الجهة", "التحويلة"], ["مشرف السلامة", "220"]]):
+        for c, value in enumerate(row):
+            plain.cell(r, c).text = value
+    assert extract._table_text(plain) == "الجهة: مشرف السلامة | التحويلة: 220"

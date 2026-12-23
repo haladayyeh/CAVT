@@ -224,3 +224,26 @@ def test_filing_questions_are_told_apart_from_finding_a_document():
     assert is_filing_question("وين لازم احط تقرير التدريب الجديد؟")
     assert is_filing_question("Where should this training report be filed?")
     assert not is_filing_question("وين دليل الموظف؟")
+
+
+def test_the_document_title_on_its_cover_is_never_quoted():
+    from app.levels import candidate_sentences
+    cover = {"documentId": "d30", "title": "سياسة الدوام والحضور", "status": "approved",
+             "text": "[سياسة الدوام والحضور | HR | approved | v2 | 2026-02-01]\nسياسة الدوام والحضور\n"
+                     "رقم الوثيقة: HR-D30 | الإصدار: 2"}
+    rule = {"documentId": "d30", "title": "سياسة الدوام والحضور", "status": "approved",
+            "text": "يسمح بالتأخير عن الدوام حتى 15 دقيقة، وبعدها يخصم التأخير من رصيد الإجازات."}
+    best = best_sentences("شو بصير إذا تأخرت عن الدوام حسب سياسة الدوام والحضور؟", [cover, rule], k=1)
+    assert "15 دقيقة" in best[0]["sentence"]
+    assert all("رقم الوثيقة" in s for s in candidate_sentences(cover, set()))   # only the title line is dropped
+
+
+def test_two_articles_of_one_document_with_different_amounts_go_to_the_llm():
+    from app.levels import numbers_disagree
+    a73 = {"documentId": "l01", "title": "اللائحة", "status": "approved",
+           "text": "المادة 73: مدة الإجازة السنوية 21 يوم عمل، وترتفع إلى 30 يوما بعد 10 سنوات خدمة."}
+    a82 = {"documentId": "l01", "title": "اللائحة", "status": "approved",
+           "text": "المادة 82: يستحق الموظف إجازة سنوية لمدة 14 يوما في السنة بتقرير طبي معتمد."}
+    assert numbers_disagree("كم يوم إجازة سنوية بستحق؟", [a82, a73])
+    same = {**a73, "text": "المادة 90: مدة الإجازة السنوية 21 يوم عمل."}   # only the article number differs
+    assert not numbers_disagree("كم يوم إجازة سنوية بستحق؟", [a73, same])

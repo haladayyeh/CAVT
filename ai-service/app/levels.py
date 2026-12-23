@@ -36,27 +36,29 @@ def is_filing_question(question: str) -> bool:
 
 
 def numbers_disagree(question: str, hits: list[dict], skip: set[str] | None = None) -> bool:
-    """For an amount question: two current documents among the results whose best sentence about the question
-    holds different numbers (the annual leave quoted as "14 days" from a garbled manual line while the leave policy
-    says 21). Then the LLM reads both instead of one sentence being quoted."""
+    """For an amount question: two current passages among the results whose best sentence about the question
+    holds different numbers. They can be two documents, or two articles of the SAME document (the hard set's
+    regulation gives the annual leave as 21 days in article 73 and as "14 days with a medical report" in article
+    82). Then the LLM reads both instead of one sentence being quoted. Article numbers are not amounts."""
     if not _NUMBER_ASK.search(normalize(question)):
         return False
     q = terms(question)
     skip = boilerplate(hits) if skip is None else skip
-    found: dict[str, set[str]] = {}
+    found: list[set[str]] = []
     for h in hits:
-        if h.get("status") in ("superseded", "draft") or h.get("documentId") in found:
+        if h.get("status") in ("superseded", "draft"):
             continue
         best = max(((_coverage(q, s), s) for s in candidate_sentences(h, skip)), default=(0.0, ""))
-        if best[0] >= MIN_COVERAGE and (nums := _numbers(best[1])):
-            found[h.get("documentId")] = nums
-    values = list(found.values())
+        if best[0] >= MIN_COVERAGE and (nums := _numbers(_ARTICLE_REF.sub(" ", normalize(best[1])))):
+            found.append(nums)
+    values = found
     return any(a.isdisjoint(b) for i, a in enumerate(values) for b in values[i + 1:])
 
 
 _FILE_ASK = re.compile(r"^(بدي|اريد|وين|اين|find|show|open)\b.*\b(ال)?(ملف|كتاب|وثيقه|نموذج|دليل|تقرير|document|file|letter|form)")
 _EXPLAIN = re.compile(r"(اشرح|لخص|قارن|ليش|لماذا|اتفقنا|اتفاق|ملخص|الفرق|explain|summar|compare|why|agreed|difference)")
 _NUM = re.compile(r"\d[\d,]*\d|\d")
+_ARTICLE_REF = re.compile(r"(الماده|البند|بند|الفصل|article|section|clause)\s*\d+", re.IGNORECASE)   # "المادة 82"
 _YEAR = re.compile(r"^(19|20)\d\d$")
 
 # Relevance gate (docs/ai-team.md "Relevance gate"). It is only a cheap PRE-FILTER for clearly unrelated results:
@@ -183,10 +185,21 @@ def boilerplate(hits: list[dict]) -> set[str]:
 _SUBJECT_LINE = re.compile(r"^(الموضوع|subject)\s*:", re.IGNORECASE)   # a letter's subject repeats its title
 
 
+def _is_title_line(sentence: str, title: str) -> bool:
+    """The document's own title on its cover page ("سياسة الدوام والحضور"). A question that names the document
+    shares all its words with that line, so it won the quote and the answer was the title alone. A title never
+    answers; the LLM still reads the passage (excerpts take every sentence)."""
+    t = _TRAILING_PUNCT.sub("", normalize(title or "")).strip()
+    if not t:
+        return False
+    rest = _TRAILING_PUNCT.sub("", normalize(sentence)).replace(t, " ").split()
+    return t in normalize(sentence) and len(rest) < MIN_SENTENCE_WORDS
+
+
 def candidate_sentences(hit: dict, skip: set[str]) -> list[str]:
     return [s for s in split_sentences(hit.get("text", ""))
             if len(s.split()) >= MIN_SENTENCE_WORDS and normalize(s) not in skip
-            and not _SUBJECT_LINE.match(normalize(s))]
+            and not _SUBJECT_LINE.match(normalize(s)) and not _is_title_line(s, hit.get("title", ""))]
 
 
 def best_sentences(question: str, hits: list[dict], k: int = 2, skip: set[str] | None = None) -> list[dict]:

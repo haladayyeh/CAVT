@@ -437,3 +437,24 @@ def test_a_title_typed_loosely_lists_that_document(monkeypatch):
 def test_the_no_evidence_token_after_an_answer_is_not_shown():
     assert agent._strip_stray_token("الإجازة السنوية 21 يوما [1].\nNO_EVIDENCE") == "الإجازة السنوية 21 يوما [1]."
     assert agent._strip_stray_token("NO_EVIDENCE") == "NO_EVIDENCE"
+
+
+def test_an_answer_that_opens_with_no_evidence_in_other_words_counts_as_none():
+    assert agent._says_no_evidence("لا توجد أدلة على رسوم برنامج الميكاترونكس؛ فالوثيقة الوحيدة هي ...")
+    assert agent._says_no_evidence("No evidence of a Mechatronics fee in the sources.")
+    assert not agent._says_no_evidence("الإجازة السنوية 21 يوما [1].")
+
+
+def test_a_not_found_written_in_other_words_gets_a_second_look(monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "BRIDGE", False)
+    l04 = {"documentId": "l04", "title": "Student Regulations Handbook", "status": "approved", "chunkId": 4,
+           "text": "Program: Applied Cybersecurity | Credit hours: 60 | Fee per hour (JOD): 24"}
+    first_answer = "لا توجد وثيقة معتمدة تذكر عدد الساعات [1]."
+    r, _ = two_eyes(monkeypatch, lambda q: [D87, l04] if "credit" in q else [D87], lambda q: [],
+                    [first_answer, "كم ساعة | how many credit hours", "60 ساعة معتمدة [2]."])
+    assert "60" in r.answer and [c.documentId for c in r.citations] == ["l04"]
+    # the second look cites only what the first answer cited: the first answer stands
+    r, _ = two_eyes(monkeypatch, lambda q: [D87], lambda q: [],
+                    [first_answer, "كم ساعة | how many credit hours", "الخطة تذكر 4 ساعات [1]."])
+    assert r.answer.startswith("لا توجد وثيقة معتمدة")

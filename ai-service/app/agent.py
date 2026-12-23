@@ -104,7 +104,8 @@ def _excerpt(question: str, hit: dict, skip: set[str], bridge: str = "") -> str:
 
 
 _NO_EVIDENCE_OPENINGS = ("no_evidence", "لا توجد معلومات", "لا تحتوي المصادر", "لا تتضمن المصادر",
-                         "the sources do not", "there is no information")
+                         "the sources do not", "there is no information",
+                         "لا توجد أدلة", "لا يوجد دليل", "لا تتوفر معلومات", "no evidence")
 
 
 # ---- many users at once (CPU, no large GPU) ----
@@ -171,6 +172,8 @@ def _says_no_evidence(answer: str) -> bool:
     return bool(_NO_IN_SOURCES.match(a))
 
 
+_OPENS_NEGATIVE = re.compile(r"^\W*(لا توجد|لا يوجد|ليس هناك|ليست هناك|لم ترد|لم يرد|لم تذكر|there is no|there are no|no )",
+                             re.IGNORECASE)
 _NO_IN_SOURCES = re.compile(r"^(لا توجد|لا يوجد|ليس هناك|ليست هناك|لم ترد|لم يرد|there is no|there are no|no )"
                             r"[^.؟?!\n]{0,60}?(المصادر|الوثائق|المرفقه|المرفقة|the sources|the documents|the provided)")
 
@@ -319,8 +322,11 @@ async def _answer(req: ChatRequest, user_jwt: str) -> ChatResponse:
     read: set = set()                   # documents the LLM already read the first time
     response = await _run(req, user_jwt, read=read)
     left = config.ANSWER_DEADLINE - (time.monotonic() - started)
-    if not (config.SECOND_CHANCE and "no_evidence" in response.flags and llm.available() and not req.history
-            and _llm_busy < config.LLM_MAX_BUSY and left > config.SECOND_CHANCE_MIN_SECONDS):
+    # "لا توجد وثيقة معتمدة تذكر عدد الساعات ..." is a "not found" with sources around it: worth a second look too,
+    # but then only a document the first answer did not cite may replace it (it may be an honest partial answer)
+    doubtful = "no_evidence" not in response.flags and bool(_OPENS_NEGATIVE.match(response.answer or ""))
+    if not (config.SECOND_CHANCE and ("no_evidence" in response.flags or doubtful) and llm.available()
+            and not req.history and _llm_busy < config.LLM_MAX_BUSY and left > config.SECOND_CHANCE_MIN_SECONDS):
         return response
     try:   # the API waits 90 s for this service: past the deadline, the first answer stands
         # a few seconds before the whole answer's deadline, so a second chance that runs out of time leaves the
@@ -333,6 +339,10 @@ async def _answer(req: ChatRequest, user_jwt: str) -> ChatResponse:
     # audit result the user may not see). A document found only by the restated question is new evidence.
     found = second is not None and "no_evidence" not in second.flags \
         and (not config.NEW_EVIDENCE_ONLY or any(str(c.documentId) not in read for c in second.citations))
+    if found and doubtful:
+        first = {str(c.documentId) for c in response.citations}
+        found = any(str(c.documentId) not in first for c in second.citations) \
+            and not _OPENS_NEGATIVE.match(second.answer or "")
     log.info("second chance: %s", "answered" if found else "still nothing")   # no question text in the log
     return second if found else response
 
@@ -398,6 +408,8 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
         level, reason = levels.choose_level(req.message, hits, llm.available(), similarity)
         if level == 1 and llm.available() and levels.numbers_disagree(req.message, hits):
             level, reason = 2, "needs_synthesis"   # two documents, two amounts: the LLM reads both
+        if level == 1 and llm.available() and best and levels.unit_missing(req.message, best[0]["sentence"]):
+            level, reason = 2, "unit_missing"      # "كم ساعة" and the sentence holds no hours: not the answer
         if level == 1 and config.QUOTE_MIN_SIMILARITY > 0 and config.EMBEDDINGS == "bge-m3" and llm.available():
             # a quote is shown without the LLM, so it must be ABOUT the question, not just share words with it
             # ("How many absences is a student allowed?" once quoted "Students arriving late to an exam are not
@@ -497,7 +509,10 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
         messages = [*({"role": t.role, "content": t.content} for t in req.history),
                     {"role": "user", "content": "Sources:\n" + "\n\n".join(f"[{i}] {s}" for i, s in enumerate(sources, 1))
                      + note + f"\n\nQuestion: {req.message}"
-                     + (f"\n(The same question in Arabic | English: {bridge})" if bridge else "")}]
+                     + (f"\n(The same question in Arabic | English: {bridge})" if bridge else "")
+                     # with English sources or the English bridge in the prompt, the small model once answered an
+                     # Arabic question in English: the language is said outright
+                     + ("\nAnswer in Arabic." if ar else "\nAnswer in English.")}]
         key = None if req.history else _cache_key(req.message, top, note + bridge)   # the prompt holds both
         if key and (cached := _cache_get(key)):
             return cached

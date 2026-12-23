@@ -247,3 +247,13 @@ def test_two_articles_of_one_document_with_different_amounts_go_to_the_llm():
     assert numbers_disagree("كم يوم إجازة سنوية بستحق؟", [a82, a73])
     same = {**a73, "text": "المادة 90: مدة الإجازة السنوية 21 يوم عمل."}   # only the article number differs
     assert not numbers_disagree("كم يوم إجازة سنوية بستحق؟", [a73, same])
+
+
+def test_a_quote_must_name_the_thing_counted():
+    from app.levels import unit_missing
+    letter = "نتقدم بطلب الموافقة على استحداث برنامج الأمن السيبراني التطبيقي بسعة 30 متدربا."
+    assert unit_missing("كم ساعة معتمدة ببرنامج الأمن السيبراني التطبيقي؟", letter)
+    assert not unit_missing("كم ساعة معتمدة؟", "عدد الساعات: 60")
+    assert not unit_missing("كم يوم اجازه سنويه الي؟", "مدة الإجازة السنوية 21 يوم عمل.")
+    assert not unit_missing("How many credit hours is it?", "Credit hours: 60")
+    assert not unit_missing("قديش بقدر رئيس القسم يوافق؟", "حتى 3,000 دينار")     # no unit asked

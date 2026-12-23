@@ -31,6 +31,25 @@ _FILING = re.compile(r"(وين|اين|فين)\s+((لازم|بدي|بقدر|مم�
 _NUMBER_ASK = re.compile(r"(^|\s)(قديش|كم|بقديش|how many|how much)(\s|$)", re.IGNORECASE)
 
 
+# "كم ساعة" / "قديش رسوم" / "how many hours": the thing counted. A quote that never names it is not the answer
+# ("كم ساعة معتمدة ببرنامج الأمن السيبراني؟" quoted a letter about that program with 30 trainees and no hours).
+_COUNTED_UNITS = ("يوم", "ايام", "ساعه", "ساعات", "دقيقه", "دقائق", "اسبوع", "اسابيع", "شهر", "اشهر", "سنه", "سنوات",
+          "دينار", "رسوم", "راتب", "نسبه", "مره", "مرات", "متدرب", "موظف", "طالب",
+          "day", "days", "hour", "hours", "minute", "minutes", "week", "weeks", "month", "months", "year",
+          "years", "fee", "fees", "jod", "percent", "times", "trainees", "students", "employees")
+_COUNTED = re.compile(r"(?:^|\s)(?:قديش|كم|بقديش|how many|how much)\s+(\S+)", re.IGNORECASE)
+
+
+def unit_missing(question: str, sentence: str) -> bool:
+    m = _COUNTED.search(normalize(question))
+    if not m:
+        return False
+    unit = _TRAILING_PUNCT.sub("", m.group(1))
+    if not any(_match(u, unit) for u in _COUNTED_UNITS):
+        return False                       # "قديش بقدر ..." asks no unit
+    return not any(_match(unit, w) for w in re.findall(r"[^\W\d_]+", normalize(sentence)))   # "الساعات:" -> "الساعات"
+
+
 def is_filing_question(question: str) -> bool:
     return bool(_FILING.search(normalize(question)))
 

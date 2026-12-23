@@ -39,8 +39,13 @@ MEANING_WEIGHT = float(os.getenv("MEANING_WEIGHT", "1"))
 MEANING_SOURCES = int(os.getenv("MEANING_SOURCES", "2"))
 # A question that would end with "no information" is restated by the LLM (MSA + English) and searched once more.
 SECOND_CHANCE = os.getenv("SECOND_CHANCE", "1") == "1"
+# The bridge: the question restated in Arabic | English before the excerpts are cut, when the words cannot meet
+# (agent._needs_bridge). One extra LLM call on those questions only. 0 = off.
+BRIDGE = os.getenv("BRIDGE", "1") == "1"
 # A short message that is a title or a reference number lists every matching document the user may open (titles.py).
 TITLE_SEARCH = os.getenv("TITLE_SEARCH", "1") == "1"
+# "Where should I file X?" is answered from the classification guide's rules; the guide is cited by its title.
+FILING_GUIDE_TITLE = os.getenv("FILING_GUIDE_TITLE", "دليل تصنيف وحفظ الوثائق")
 # A quote (level 1, no LLM) needs cosine(question, quoted sentence) >= this, else the LLM answers. 0 = off.
 # Set from tools/quote_probe.py on both eval sets (good quotes vs wrong quotes), not guessed.
 QUOTE_MIN_SIMILARITY = float(os.getenv("QUOTE_MIN_SIMILARITY", "0"))

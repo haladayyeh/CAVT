@@ -24,6 +24,36 @@ STOP = set("شو ما ماذا هو هي هم هن انا انت انتي احن
            "all very just and or not no so if than then also".split())
 
 _FOLLOWUP = re.compile(r"(ما انرد|ما حدا رد|لسا ما|بدها متابعه|بدو متابعه|متابع|معلق|pending|follow ?up|no reply|unanswered)")
+# "Where should I file this training report?" asks for a filing place (use case 03), not for a document
+_FILING = re.compile(r"(وين|اين|فين)\s+((لازم|بدي|بقدر|ممكن|يجب|المفروض|بدنا)\s+)?(احط|احفظ|ارفع|اصنف|اخزن|نحط|نحفظ|نرفع|نصنف)"
+                     r"|\bwhere\b.*\b(should|do|can|to)\b.*\b(file|put|save|store)\b|\bwhere\b.*\bfiled\b", re.IGNORECASE)
+# A question that asks for an amount: a quote from ONE document is not enough when another says another number
+_NUMBER_ASK = re.compile(r"(^|\s)(قديش|كم|بقديش|how many|how much)(\s|$)", re.IGNORECASE)
+
+
+def is_filing_question(question: str) -> bool:
+    return bool(_FILING.search(normalize(question)))
+
+
+def numbers_disagree(question: str, hits: list[dict], skip: set[str] | None = None) -> bool:
+    """For an amount question: two current documents among the results whose best sentence about the question
+    holds different numbers (the annual leave quoted as "14 days" from a garbled manual line while the leave policy
+    says 21). Then the LLM reads both instead of one sentence being quoted."""
+    if not _NUMBER_ASK.search(normalize(question)):
+        return False
+    q = terms(question)
+    skip = boilerplate(hits) if skip is None else skip
+    found: dict[str, set[str]] = {}
+    for h in hits:
+        if h.get("status") in ("superseded", "draft") or h.get("documentId") in found:
+            continue
+        best = max(((_coverage(q, s), s) for s in candidate_sentences(h, skip)), default=(0.0, ""))
+        if best[0] >= MIN_COVERAGE and (nums := _numbers(best[1])):
+            found[h.get("documentId")] = nums
+    values = list(found.values())
+    return any(a.isdisjoint(b) for i, a in enumerate(values) for b in values[i + 1:])
+
+
 _FILE_ASK = re.compile(r"^(بدي|اريد|وين|اين|find|show|open)\b.*\b(ال)?(ملف|كتاب|وثيقه|نموذج|دليل|تقرير|document|file|letter|form)")
 _EXPLAIN = re.compile(r"(اشرح|لخص|قارن|ليش|لماذا|اتفقنا|اتفاق|ملخص|الفرق|explain|summar|compare|why|agreed|difference)")
 _NUM = re.compile(r"\d[\d,]*\d|\d")
@@ -104,11 +134,39 @@ def split_sentences(text: str) -> list[str]:
     return [s.strip() for s in re.split(r"(?<=[.!؟?])\s+|\n+", text) if len(s.strip()) > 15]
 
 
+# Light Arabic stemming: dialect and MSA differ more in their prefixes and endings than in the root
+# ("تاخرت" / "بتأخير", "عالدوام" / "الدوام", "مسموحلي" / "مسموح"). Two words also match when their stems do.
+_PREFIXES = ("وبال", "وال", "بال", "فال", "كال", "لل", "عال", "ال", "و", "ف", "ب", "ل", "ع")
+_SUFFIXES = ("تها", "تهم", "هما", "كما", "ات", "ون", "ين", "ها", "هم", "كم", "نا", "ني", "لي", "تي", "ت", "ه", "ي", "ك")
+STEM_MIN = 3                 # a stem shorter than this is not compared (too many words would match)
+
+
+def stem(word: str) -> str:
+    w = word
+    for p in _PREFIXES:
+        if w.startswith(p) and len(w) - len(p) >= STEM_MIN:
+            w = w[len(p):]
+            break
+    for s in _SUFFIXES:
+        if w.endswith(s) and len(w) - len(s) >= STEM_MIN:
+            w = w[:-len(s)]
+            break
+    return w
+
+
+def _match(term: str, word: str) -> bool:
+    if fuzz.ratio(term, word) >= 80:
+        return True
+    a, b = stem(term), stem(word)
+    return (len(a) >= STEM_MIN and len(b) >= STEM_MIN and abs(len(a) - len(b)) <= 1   # "تلف" is no "تلفزي"
+            and fuzz.ratio(a, b) >= 85)
+
+
 def _coverage(q_terms: list[str], sentence: str) -> float:
     words = normalize(sentence).split()
     if not q_terms or not words:
         return 0.0
-    hits = sum(max((fuzz.ratio(w, x) for x in words), default=0) >= 80 for w in q_terms)
+    hits = sum(any(_match(w, x) for x in words) for w in q_terms)
     return hits / len(q_terms)
 
 

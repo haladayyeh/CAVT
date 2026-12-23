@@ -19,6 +19,7 @@ VERSIONS: dict = {}
 def ask(monkeypatch, question, hits, llm_answer=None, clear_cache=True):
     if clear_cache:
         agent._cache.clear()
+        agent._restated.clear()
 
     class FakeTools:
         def __init__(self, jwt): pass
@@ -167,6 +168,7 @@ D87 = {"chunkId": 87, "documentId": "d87", "title": "Disaster Recovery Plan", "s
 def two_eyes(monkeypatch, mix, by_meaning, answers):
     """Fake API: the mix and the meaning-only list differ. answers: what the LLM says, call after call."""
     agent._cache.clear()
+    agent._restated.clear()
     prompts = []
 
     class FakeTools:
@@ -214,6 +216,8 @@ def test_second_chance_only_when_the_first_answer_is_no_information(monkeypatch)
 
 
 def test_an_answered_question_is_never_restated(monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "BRIDGE", False)        # this test is about the second chance, not the bridge
     r, prompts = two_eyes(monkeypatch, lambda q: [D87], lambda q: [], ["The IT team restores within 4 hours [1]."])
     assert len(prompts) == 1 and "4 hours" in r.answer
 
@@ -258,6 +262,8 @@ def test_the_llm_saying_conflict_sets_the_flag():
 
 
 def test_second_chance_needs_a_document_the_llm_had_not_read(monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "BRIDGE", False)        # this test is about the second chance, not the bridge
     # first time the LLM read the procurement report and said it does not answer; the restated question brings the
     # same report back and the LLM stretches it into "the audit result": rejected, the uniform answer stays
     report = {"chunkId": 7, "documentId": "d87", "title": "Procurement report Q3", "status": "approved", "page": 1,
@@ -350,3 +356,40 @@ def test_the_bridge_only_adds_sentences_to_an_excerpt(monkeypatch):
     bridge = "ماذا يحدث إذا ضبط الطالب يحمل هاتفا أثناء الامتحان | disaster recovery systems hours"
     text = agent._excerpt(question, hit, set(), bridge)
     assert own in text and other in text
+
+
+def test_the_second_chance_reuses_the_bridge_instead_of_asking_the_llm_again(monkeypatch):
+    agent._restated.clear()
+    calls = []
+
+    async def fake_rewrite(question):
+        calls.append(question)
+        return "ما خطة التعافي عند تعطل الخوادم | disaster recovery plan"
+    monkeypatch.setattr(agent, "rewrite", fake_rewrite)
+    first = asyncio.run(agent._restate("شو الخطة ازا وقعت السيرفرات كلها؟"))
+    second = asyncio.run(agent._restate("شو الخطة ازا وقعت السيرفرات كلها؟"))
+    assert first == second and len(calls) == 1
+
+
+def test_the_bridge_can_be_turned_off(monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "BRIDGE", False)
+    r, prompts = two_eyes(monkeypatch, lambda q: [D87, D30, D01, D02], lambda q: [], ["The IT team restores [1]."])
+    assert len(prompts) == 1 and "Arabic | English" not in prompts[0]
+
+
+def test_where_to_file_a_report_comes_from_the_classification_guide(monkeypatch):
+    agent._cache.clear()
+
+    class FakeTools:
+        def __init__(self, jwt): pass
+        async def find_titles(self, term, page_size=10):
+            return {"total": 1, "rows": [{"id": "d77", "title": "دليل تصنيف وحفظ الوثائق", "status": "approved"}]}
+        async def search(self, *a, **k): raise AssertionError("no search needed")
+        async def aclose(self): pass
+    monkeypatch.setattr(agent, "ApiTools", FakeTools)
+    monkeypatch.setattr(llm, "available", lambda: True)
+    r = asyncio.run(agent.run(ChatRequest(message="وين لازم احط تقرير التدريب الجديد؟", username="u", role="staff"),
+                              "jwt"))
+    assert "SharedFolders/Training/Reports" in r.answer and "موافقة" in r.answer
+    assert [c.documentId for c in r.citations] == ["d77"]

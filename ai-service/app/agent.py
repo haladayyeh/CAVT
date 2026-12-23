@@ -16,9 +16,11 @@ TODO (AI team):
 import asyncio
 import logging
 import hashlib
+import json
 import re
 import time
 from collections import OrderedDict
+from pathlib import Path
 
 from . import config, embeddings, grounding, levels, llm, rerank, search, titles, versions
 from .api_client import ApiTools
@@ -54,6 +56,12 @@ MSG = {
                "en": "Latest approved version: {t} ({v}, dated {d}) [1]"},
     "newer_draft": {"ar": "⚠ في إصدار أحدث لسا مش معتمد: {t} ({v}، حالته {s}). لا تعتمدوا عليه قبل الاعتماد.",
                     "en": "⚠ A newer version exists but is not approved yet: {t} ({v}, {s}). Do not rely on it yet."},
+    "filing": {"ar": "حسب دليل تصنيف وحفظ الوثائق {cite}، «{kind}» بتنحفظ هيك:\n"
+                      "• المجلد: {folder}\n• القسم المسؤول: {dept}\n• المالك: {owner}\n• مستوى السرية: {level}\n"
+                      "• الوسوم: {tags}\nهاد اقتراح بس: ما بينتقل ولا ملف قبل مراجعة وموافقة الشخص المسؤول.",
+               "en": "Per the documentation classification guide {cite}, a «{kind}» is filed as:\n"
+                     "• Folder: {folder}\n• Responsible department: {dept}\n• Owner: {owner}\n• Level: {level}\n"
+                     "• Tags: {tags}\nA suggestion only: nothing is moved before the responsible person reviews and approves it."},
     "busy": {"ar": "هالسؤال بدو قراءة أطول من المعتاد والنظام مشغول هلأ. جرّب كمان دقيقة.",
              "en": "This question needs a longer read and the system is busy right now. Please try again in a minute."},
     "unverified": {"ar": "تنبيه: تحققوا من الأرقام بالمصادر قبل الاعتماد عليها.",
@@ -214,6 +222,38 @@ async def _restate(question: str) -> str:
     return text
 
 
+_FILING_RULES: list[dict] | None = None
+
+
+def _filing_rule(question: str) -> dict | None:
+    """The guide's rule whose keywords are all in the question (word by word, light stemming), best match first."""
+    global _FILING_RULES
+    if _FILING_RULES is None:
+        path = Path(__file__).resolve().parent.parent / "ingest" / "filing_rules.json"
+        try:
+            _FILING_RULES = json.loads(path.read_text(encoding="utf-8")).get("rules", [])
+        except Exception:
+            _FILING_RULES = []
+    words = normalize(question).split()
+    best, best_count = None, 0
+    for rule in _FILING_RULES:
+        count = sum(all(any(levels._match(k, w) for w in words) for k in normalize(keyword).split())
+                    for keyword in rule.get("keywords", []))
+        if count > best_count:
+            best, best_count = rule, count
+    return best
+
+
+def _filing_answer(rule: dict, guide: list[dict], ar: bool) -> ChatResponse:
+    cite = "[1]" if guide else ""
+    kind = rule.get("name", "").split(":", 1)[-1].strip()
+    tags = "، ".join(rule.get("tags", [])) if ar else ", ".join(rule.get("tags", []))
+    text = _t("filing", ar, kind=kind, folder=rule.get("folder"), dept=rule.get("department"),
+              owner=rule.get("owner"), level=rule.get("level"), tags=tags, cite=cite)
+    cites = [Citation(documentId=str(g["id"]), title=g["title"], status=g.get("status")) for g in guide]
+    return ChatResponse(answer=text, citations=cites, flags=[])
+
+
 def _title_list(term: str, found: dict, ar: bool) -> ChatResponse:
     rows, total = found["rows"], found.get("total") or len(found["rows"])
     lines = [_t("titles", ar, n=total, q=term)]
@@ -277,7 +317,9 @@ async def _second_chance(req: ChatRequest, user_jwt: str) -> ChatResponse | None
     global _llm_busy
     _llm_busy += 1
     try:
-        restated = await rewrite(req.message)
+        # the bridge may have restated this question already in the first try: reuse it (one LLM call saved; on
+        # a CPU each call is 5-30 s, and four of them in a row made one hard question block the next ones)
+        restated = await _restate(req.message)
     finally:
         _llm_busy -= 1
     return await _run(req, user_jwt, restated) if restated else None
@@ -287,6 +329,16 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
     ar = is_arabic(req.message)
     looked_for = f"{req.message} {restated}".strip()     # what is searched; the LLM still answers req.message
     tools = ApiTools(user_jwt)
+    if not restated and levels.is_filing_question(req.message) and (rule := _filing_rule(req.message)):
+        # use case 03: where a document should be filed, from the classification guide's rules (the same rules
+        # the filing suggestions use, ingest/filing_rules.json). A suggestion only: nothing is moved.
+        try:
+            guide = (await tools.find_titles(config.FILING_GUIDE_TITLE, 1)).get("rows") or []
+        except Exception:
+            guide = []
+        finally:
+            await tools.aclose()
+        return _filing_answer(rule, guide[:1], ar)
     if not restated and not req.history and config.TITLE_SEARCH and (term := titles.title_query(req.message)):
         # a title or a reference number: every matching document the user may open, no LLM (titles.py)
         try:
@@ -316,6 +368,8 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
         def similarity():            # cosine(question, best result), only with real embeddings
             return None if top_vec is None else sum(a * b for a, b in zip(query_vec, top_vec))
         level, reason = levels.choose_level(req.message, hits, llm.available(), similarity)
+        if level == 1 and llm.available() and levels.numbers_disagree(req.message, hits):
+            level, reason = 2, "needs_synthesis"   # two documents, two amounts: the LLM reads both
         if level == 1 and config.QUOTE_MIN_SIMILARITY > 0 and config.EMBEDDINGS == "bge-m3" and llm.available():
             # a quote is shown without the LLM, so it must be ABOUT the question, not just share words with it
             # ("How many absences is a student allowed?" once quoted "Students arriving late to an exam are not
@@ -401,7 +455,8 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
         # passage's first sentences (no shared word) and cut the one with the answer ("lab equipment tender winner":
         # the award to Al-Mizan was cut, the LLM honestly said it found nothing).
         bridge = restated
-        if not bridge and _needs_bridge(req.message, top, reason) and _llm_busy < config.LLM_MAX_BUSY:
+        if (not bridge and config.BRIDGE and _needs_bridge(req.message, top, reason)
+                and _llm_busy < config.LLM_MAX_BUSY):
             _llm_busy += 1
             try:
                 bridge = await _restate(req.message)

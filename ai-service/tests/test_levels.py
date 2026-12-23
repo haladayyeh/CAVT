@@ -200,3 +200,27 @@ def test_a_letters_fields_and_letterhead_are_not_joined_into_one_sentence():
     sentences = split_sentences(memo)
     assert sentences[-1].startswith("تعتمد ساعات الدوام الصيفي")          # the real sentence stands alone
     assert not any("بيانات اختبار مصطنعة" in s and "تعتمد" in s for s in sentences)
+
+
+def test_dialect_and_msa_words_meet_through_their_stems():
+    from app.levels import _match
+    from app.normalize import normalize as n
+    assert _match(n("تاخرت"), n("بتأخير")) and _match(n("عالدوام"), n("الدوام"))
+    assert _match(n("مسموحلي"), n("مسموح")) and _match(n("الموظف"), n("الموظفين"))
+    assert not _match(n("الدوام"), n("الدولة"))
+
+
+def test_amounts_that_disagree_between_documents_are_not_quoted():
+    from app.levels import numbers_disagree
+    policy = {"documentId": "p", "status": "approved", "text": "مدة الإجازة السنوية للموظف 21 يوم عمل في السنة."}
+    manual = {"documentId": "m", "status": "approved", "text": "يستحق الموظف إجازة سنوية لمدة 14 يوما بتقرير طبي."}
+    assert numbers_disagree("كم يوم اجازه سنويه الي؟", [manual, policy])
+    assert not numbers_disagree("كم يوم اجازه سنويه الي؟", [policy, {**policy, "documentId": "q"}])   # same number
+    assert not numbers_disagree("شو سياسة الإجازة السنوية؟", [manual, policy])                    # not an amount
+
+
+def test_filing_questions_are_told_apart_from_finding_a_document():
+    from app.levels import is_filing_question
+    assert is_filing_question("وين لازم احط تقرير التدريب الجديد؟")
+    assert is_filing_question("Where should this training report be filed?")
+    assert not is_filing_question("وين دليل الموظف؟")

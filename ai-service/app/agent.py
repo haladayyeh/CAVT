@@ -308,7 +308,7 @@ async def _answer(req: ChatRequest, user_jwt: str) -> ChatResponse:
     # answering the first time, the restated question just stretched them (a procurement report taken as the
     # audit result the user may not see). A document found only by the restated question is new evidence.
     found = second is not None and "no_evidence" not in second.flags \
-        and any(str(c.documentId) not in read for c in second.citations)
+        and (not config.NEW_EVIDENCE_ONLY or any(str(c.documentId) not in read for c in second.citations))
     log.info("second chance: %s", "answered" if found else "still nothing")   # no question text in the log
     return second if found else response
 
@@ -470,7 +470,7 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
                     {"role": "user", "content": "Sources:\n" + "\n\n".join(f"[{i}] {s}" for i, s in enumerate(sources, 1))
                      + note + f"\n\nQuestion: {req.message}"
                      + (f"\n(The same question in Arabic | English: {bridge})" if bridge else "")}]
-        key = None if req.history else _cache_key(req.message, top, note)
+        key = None if req.history else _cache_key(req.message, top, note + bridge)   # the prompt holds both
         if key and (cached := _cache_get(key)):
             return cached
         answer = None

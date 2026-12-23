@@ -195,6 +195,8 @@ def two_eyes(monkeypatch, mix, by_meaning, answers):
 
 
 def test_the_llm_also_reads_the_best_passage_by_meaning(monkeypatch):
+    from app import config as _c
+    monkeypatch.setattr(_c, "BRIDGE", True)
     r, prompts = two_eyes(monkeypatch, lambda q: [D87, D30, D01, D02], lambda q: [D87, {**D87, "chunkId": 88}],
                           ["خطة التعافي عند تعطل الخوادم | disaster recovery plan if all servers fail",
                            "The IT team restores the systems within 4 hours [4]."])
@@ -262,6 +264,8 @@ def test_the_llm_saying_conflict_sets_the_flag():
 
 
 def test_second_chance_needs_a_document_the_llm_had_not_read(monkeypatch):
+    from app import config as _c
+    monkeypatch.setattr(_c, "NEW_EVIDENCE_ONLY", True)
     from app import config
     monkeypatch.setattr(config, "BRIDGE", False)        # this test is about the second chance, not the bridge
     # first time the LLM read the procurement report and said it does not answer; the restated question brings the
@@ -393,3 +397,16 @@ def test_where_to_file_a_report_comes_from_the_classification_guide(monkeypatch)
                               "jwt"))
     assert "SharedFolders/Training/Reports" in r.answer and "موافقة" in r.answer
     assert [c.documentId for c in r.citations] == ["d77"]
+
+
+def test_second_chance_may_answer_from_a_document_already_read_when_the_rule_is_off(monkeypatch):
+    # the restated question can make the LLM see the answer in a document it read the first time (the disaster
+    # recovery plan for "شو الخطة ازا وقعت السيرفرات؟"); the prompt rule keeps it from relabelling documents
+    from app import config
+    monkeypatch.setattr(config, "NEW_EVIDENCE_ONLY", False)
+    monkeypatch.setattr(config, "BRIDGE", False)
+    plan = {**D87, "chunkId": 9}
+    r, prompts = two_eyes(monkeypatch, lambda q: [plan], lambda q: [],
+                          ["NO_EVIDENCE", "خطة التعافي عند تعطل الخوادم | disaster recovery plan",
+                           "The IT team restores the systems within 4 hours [1]."])
+    assert "4 hours" in r.answer and "no_evidence" not in r.flags

@@ -41,7 +41,10 @@ MEANING_SOURCES = int(os.getenv("MEANING_SOURCES", "2"))
 SECOND_CHANCE = os.getenv("SECOND_CHANCE", "1") == "1"
 # The bridge: the question restated in Arabic | English before the excerpts are cut, when the words cannot meet
 # (agent._needs_bridge). One extra LLM call on those questions only. 0 = off.
-BRIDGE = os.getenv("BRIDGE", "1") == "1"
+BRIDGE = os.getenv("BRIDGE", "0") == "1"
+# Second chance accepted only with a document the LLM had not read the first time (added before the prompt rule
+# "never present one document as another", which now stops the stretched answers on its own). 0 = any answer.
+NEW_EVIDENCE_ONLY = os.getenv("NEW_EVIDENCE_ONLY", "0") == "1"
 # A short message that is a title or a reference number lists every matching document the user may open (titles.py).
 TITLE_SEARCH = os.getenv("TITLE_SEARCH", "1") == "1"
 # "Where should I file X?" is answered from the classification guide's rules; the guide is cited by its title.

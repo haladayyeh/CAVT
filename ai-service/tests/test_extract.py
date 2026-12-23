@@ -282,3 +282,29 @@ def test_a_cover_grid_of_names_and_values_is_read_row_by_row():
         for c, value in enumerate(row):
             plain.cell(r, c).text = value
     assert extract._table_text(plain) == "الجهة: مشرف السلامة | التحويلة: 220"
+
+
+def test_a_pdf_table_keeps_each_number_with_its_row():
+    from ingest.extract import pdf_tables
+    page = ("               رسوم الدورات القصيرة 2027\n"
+            "الحد الأقصى للمشاركين        الرسوم (دينار)          عدد الساعات                  الدورة\n"
+            "                    20                       90                    16         السلامة المهنية الأساسية\n"
+            "                    20                       70                    12                الإسعافات الأولية\n"
+            "بيانات اختبار مصطنعة")
+    text, header = pdf_tables(page)
+    assert ("الدورة: السلامة المهنية الأساسية | عدد الساعات: 16 | الرسوم (دينار): 90 | "
+            "الحد الأقصى للمشاركين: 20") in text
+    assert "رسوم الدورات القصيرة 2027" in text and "بيانات اختبار مصطنعة" in text
+    # the table goes on to the next page without its header row
+    more, _ = pdf_tables("     20           380           48           اللحام المتقدم\n"
+                         "     20           240           30           صيانة المضخات", header)
+    assert more.startswith("الدورة: اللحام المتقدم | عدد الساعات: 48")
+
+
+def test_a_pdf_cover_grid_and_plain_text_are_read_right():
+    from ingest.extract import pdf_tables
+    cover = ("     الموارد البشرية        القسم          HR-D07       رقم الوثيقة\n"
+             "     2025-01-01             التاريخ        2            الإصدار")
+    assert pdf_tables(cover)[0] == "رقم الوثيقة: HR-D07 | القسم: الموارد البشرية\nالإصدار: 2 | التاريخ: 2025-01-01"
+    prose = "الإجازة السنوية 21 يوم عمل في السنة، وترتفع إلى 30 يوما بعد 10 سنوات خدمة.\n     للسنة التالية."
+    assert pdf_tables(prose)[0] == prose

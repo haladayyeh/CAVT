@@ -255,6 +255,27 @@ def _filing_answer(rule: dict, guide: list[dict], ar: bool) -> ChatResponse:
     return ChatResponse(answer=text, citations=cites, flags=[])
 
 
+TITLE_MATCH = 0.75       # share of the typed words found in a result's title
+
+
+def _named_documents(term: str, hits: list[dict]) -> list[dict]:
+    """A title typed with other word forms than the real one ("جدول دورات الربع الاول" for "جدول الدورات للربع
+    الأول 2027") is missed by the exact title lookup. The results already hold that document: when most typed
+    words are in a result's TITLE, the answer is that document, not a sentence quoted from its pages (the title
+    line itself is never quoted, so another document's sentence was)."""
+    words, rows = levels.terms(term), {}
+    for h in hits:
+        if len(words) >= 2 and levels._coverage(words, h.get("title") or "") >= TITLE_MATCH:
+            rows.setdefault(h["documentId"], {"id": h["documentId"], "title": h["title"],
+                                              "status": h.get("status"), "docDate": h.get("docDate")})
+    return list(rows.values())[:titles.SHOWN]
+
+
+def _strip_stray_token(answer: str) -> str:
+    """The LLM sometimes writes an answer and then the NO_EVIDENCE token after it: the token is not for the user."""
+    return re.sub(r"\s*\bNO_EVIDENCE\b\s*", " ", answer).strip() if not _says_no_evidence(answer) else answer
+
+
 def _title_list(term: str, found: dict, ar: bool) -> ChatResponse:
     rows, total = found["rows"], found.get("total") or len(found["rows"])
     lines = [_t("titles", ar, n=total, q=term)]
@@ -342,6 +363,7 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
         finally:
             await tools.aclose()
         return _filing_answer(rule, guide[:1], ar)
+    loose_title = None
     if not restated and not req.history and config.TITLE_SEARCH and (term := titles.title_query(req.message)):
         # a title or a reference number: every matching document the user may open, no LLM (titles.py)
         try:
@@ -351,6 +373,7 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
         if found.get("rows"):
             await tools.aclose()
             return _title_list(term, found, ar)
+        loose_title = term           # typed loosely ("جدول دورات الربع الاول"): checked against the results below
     try:
         # the models run on the CPU in a worker thread (asyncio.to_thread): while one user's question is being
         # embedded or reranked, the service keeps answering the others (follow-ups, lists, quotes)
@@ -363,6 +386,8 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
         # two stages: the API finds the topic, the reranker reads each passage with the question and puts what
         # answers first. No cap per document: the answer may be the third passage of the same manual.
         hits = (await asyncio.to_thread(rerank.order, req.message, pool, _llm_busy > 0))[:config.SEARCH_KEEP]
+        if loose_title and (named := _named_documents(loose_title, hits)):
+            return _title_list(loose_title, {"rows": named}, ar)
         top_vec = None
         best = levels.best_sentences(req.message, hits, k=1)
         if config.EMBEDDINGS == "bge-m3" and hits and (not best or best[0]["coverage"] < levels.MIN_COVERAGE):
@@ -485,6 +510,8 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
                 answer = None
             finally:
                 _llm_busy -= 1
+        if answer:
+            answer = _strip_stray_token(answer)
         if answer and _says_no_evidence(answer):
             # the LLM read the sources and found no answer: same uniform reply as everywhere else
             response = ChatResponse(answer=_t("no_evidence", ar), flags=["no_evidence"])

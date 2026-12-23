@@ -423,3 +423,17 @@ def test_a_slow_second_chance_leaves_the_first_no_information_answer(monkeypatch
     monkeypatch.setattr(agent, "_second_chance", slow)
     r = ask(monkeypatch, "بدي اعرف قديش راتب مدير المشتريات", [D30], llm_answer="NO_EVIDENCE")
     assert r.flags == ["no_evidence"]                     # not the "busy" reply
+
+
+def test_a_title_typed_loosely_lists_that_document(monkeypatch):
+    d56 = {"documentId": "d56", "title": "جدول الدورات للربع الأول 2027", "status": "draft",
+           "text": HEADER + "جدول الدورات للربع الأول 2027\nالحالة: مسودة. تقترح المسودة 18 دورة."}
+    other = {"documentId": "d61", "title": "ملخص الأنشطة الشهرية", "status": "approved",
+             "text": HEADER + "ملخص أنشطة شهر تشرين الأول: 14 دورة قصيرة و212 مشاركا."}
+    r = ask(monkeypatch, "جدول دورات الربع الاول", [other, d56])
+    assert [c.documentId for c in r.citations] == ["d56"] and "جدول الدورات للربع الأول 2027" in r.answer
+
+
+def test_the_no_evidence_token_after_an_answer_is_not_shown():
+    assert agent._strip_stray_token("الإجازة السنوية 21 يوما [1].\nNO_EVIDENCE") == "الإجازة السنوية 21 يوما [1]."
+    assert agent._strip_stray_token("NO_EVIDENCE") == "NO_EVIDENCE"

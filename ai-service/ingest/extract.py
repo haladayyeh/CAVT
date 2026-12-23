@@ -68,9 +68,11 @@ def extract_pages(path: str | os.PathLike) -> list[dict]:
         texts = _pdf_texts(path)
         pictured = _pdf_image_pages(path)
         reference = _reference_words(path)
-        pages = [(repair_arabic(clean_text(text), reference[number - 1]
-                                if number <= len(reference) else None), number in pictured)
-                 for number, text in enumerate(texts, start=1)]
+        pages, header = [], None          # a table that goes on to the next page keeps its column names
+        for number, text in enumerate(texts, start=1):
+            text, header = pdf_tables(repair_arabic(clean_text(text), reference[number - 1]
+                                                    if number <= len(reference) else None), header)
+            pages.append((text, number in pictured))
     elif suffix == ".docx":
         pages = [(IMAGE_MARK.sub("", text), bool(IMAGE_MARK.search(text)))
                  for text in _docx_raw_pages(_open_docx(path))]
@@ -207,6 +209,66 @@ def _pdf_texts(path: Path) -> list[str]:
 def _pdf_image_pages(path: Path) -> set[int]:
     rows = (line.split() for line in _run_tool(["pdfimages", "-list", str(path)]).splitlines())
     return {int(row[0]) for row in rows if row and row[0].isdigit()}
+
+
+# ---- PDF tables ----
+# pdftotext -layout keeps a table's rows on their lines, its cells apart by runs of spaces. Later every line is
+# folded into one run of words ("الدورة عدد الساعات ... السلامة المهنية الأساسية 16 90 20 الإسعافات الأولية 12"),
+# so which number belonged to which course was lost (a question on the basic safety course got 12 hours, the first
+# aid course's, instead of 16). A table is written out here the way a Word table is: "Column: Value | ...".
+_CELL_GAP = re.compile(r"\s{3,}")
+TABLE_CELL_MAX_WORDS = 8          # a cell is short; a justified paragraph with wide gaps is not a table
+_ARABIC = re.compile(r"[\u0600-\u06FF]")
+
+
+def _cells(line: str) -> list[str]:
+    return [c.strip() for c in _CELL_GAP.split(line.strip()) if c.strip()]
+
+
+def _is_row(cells: list[str]) -> bool:
+    return len(cells) >= 3 and all(len(c.split()) <= TABLE_CELL_MAX_WORDS for c in cells)
+
+
+def _logical(rows: list[list[str]]) -> list[list[str]]:
+    """pdftotext lays an Arabic table out left to right, so its first column comes last: put it back first."""
+    arabic = sum(bool(_ARABIC.search(c)) for c in rows[0]) * 2 > len(rows[0])    # the header row tells
+    return [r[::-1] for r in rows] if arabic else rows
+
+
+def _table_lines(rows: list[list[str]], last_header: list[str] | None) -> tuple[list[str], list[str] | None]:
+    """(lines, column names). A block that starts with data (a number in its first row) and is as wide as the
+    table before it is that table going on from the previous page: it has no header row of its own."""
+    width = len(rows[0])
+    if last_header and len(last_header) == width and any(_DIGIT.search(c) for c in rows[0]):
+        arabic = sum(bool(_ARABIC.search(c)) for c in last_header) * 2 > width
+        rows = [r[::-1] for r in rows] if arabic else rows       # laid out like the page before
+        return [" | ".join(f"{h}: {v}" for h, v in zip(last_header, r)) for r in rows], last_header
+    rows = _logical(rows)
+    labels = all(_label(r[i]) for r in rows for i in range(0, width, 2))
+    if width % 2 == 0 and labels and any(_DIGIT.search(r[i]) for r in rows for i in range(1, width, 2)):
+        return [" | ".join(f"{r[i]}: {r[i + 1]}" for i in range(0, width, 2)) for r in rows], last_header
+    header, data = rows[0], rows[1:]
+    return [" | ".join(f"{h}: {v}" for h, v in zip(header, r)) for r in data], header
+
+
+def pdf_tables(text: str, header: list[str] | None = None) -> tuple[str, list[str] | None]:
+    """Blocks of 2+ consecutive lines with the same number (3+) of short cells become "Column: Value" lines.
+    Returns the text and the last table's column names (for the next page)."""
+    lines, out, i = text.split("\n"), [], 0
+    while i < len(lines):
+        first = _cells(lines[i])
+        j = i + 1
+        if _is_row(first):
+            while j < len(lines) and len(c := _cells(lines[j])) == len(first) and _is_row(c):
+                j += 1
+        if j - i >= 2:
+            table, header = _table_lines([_cells(line) for line in lines[i:j]], header)
+            out += table
+        else:
+            out.append(lines[i])
+            j = i + 1
+        i = j
+    return "\n".join(out), header
 
 
 # ---- Word ----

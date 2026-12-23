@@ -301,7 +301,9 @@ async def _answer(req: ChatRequest, user_jwt: str) -> ChatResponse:
             and _llm_busy < config.LLM_MAX_BUSY and left > config.SECOND_CHANCE_MIN_SECONDS):
         return response
     try:   # the API waits 90 s for this service: past the deadline, the first answer stands
-        second = await asyncio.wait_for(_second_chance(req, user_jwt), timeout=left)
+        # a few seconds before the whole answer's deadline, so a second chance that runs out of time leaves the
+        # first answer ("no information") standing instead of the "busy" reply
+        second = await asyncio.wait_for(_second_chance(req, user_jwt), timeout=left - config.SECOND_CHANCE_MARGIN)
     except asyncio.TimeoutError:
         return response
     # only NEW evidence counts: if the answer cites only documents the LLM already read and judged as not

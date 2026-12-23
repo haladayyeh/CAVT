@@ -410,3 +410,16 @@ def test_second_chance_may_answer_from_a_document_already_read_when_the_rule_is_
                           ["NO_EVIDENCE", "خطة التعافي عند تعطل الخوادم | disaster recovery plan",
                            "The IT team restores the systems within 4 hours [1]."])
     assert "4 hours" in r.answer and "no_evidence" not in r.flags
+
+
+def test_a_slow_second_chance_leaves_the_first_no_information_answer(monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "ANSWER_DEADLINE", 30)
+    monkeypatch.setattr(config, "SECOND_CHANCE_MIN_SECONDS", 1)
+    monkeypatch.setattr(config, "SECOND_CHANCE_MARGIN", 29.8)      # the second chance gets 0.2 s
+
+    async def slow(req, jwt):
+        await asyncio.sleep(2)
+    monkeypatch.setattr(agent, "_second_chance", slow)
+    r = ask(monkeypatch, "بدي اعرف قديش راتب مدير المشتريات", [D30], llm_answer="NO_EVIDENCE")
+    assert r.flags == ["no_evidence"]                     # not the "busy" reply

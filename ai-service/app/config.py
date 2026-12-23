@@ -54,6 +54,7 @@ FILING_GUIDE_TITLE = os.getenv("FILING_GUIDE_TITLE", "دليل تصنيف وحف
 QUOTE_MIN_SIMILARITY = float(os.getenv("QUOTE_MIN_SIMILARITY", "0"))
 ANSWER_DEADLINE = float(os.getenv("ANSWER_DEADLINE", "80"))    # seconds; the API gives this service 90
 SECOND_CHANCE_MIN_SECONDS = 25                                  # less time left: no second chance
+SECOND_CHANCE_MARGIN = 5     # seconds: a second chance that runs out of time ends before the answer's deadline
 PER_DOCUMENT = 2             # only measured (tools/retrieval_probe.py), not used: a cap may push out the answer
 
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "none")      # none | ollama (local, recommended) | anthropic | openai

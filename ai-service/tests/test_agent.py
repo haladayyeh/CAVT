@@ -324,3 +324,15 @@ def test_a_slow_llm_never_turns_into_a_guessed_quote(monkeypatch):
     agent._cache.clear()
     r = asyncio.run(agent.run(ChatRequest(message="شو نتيجة التدقيق عالمشتريات؟", username="u", role="staff"), "jwt"))
     assert r.citations == [] and "412,500" not in r.answer and r.answer == agent._t("busy", True)
+
+
+def test_every_question_ends_within_the_deadline(monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "ANSWER_DEADLINE", 0.2)
+
+    async def stuck(*a, **k):
+        await asyncio.sleep(5)
+    monkeypatch.setattr(agent, "_answer", stuck)
+    r = asyncio.run(agent.run(ChatRequest(message="شو الخطة ازا وقعت السيرفرات كلها؟", username="u", role="staff"),
+                              "jwt"))
+    assert r.answer == agent._t("busy", True) and r.citations == []

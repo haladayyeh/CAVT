@@ -235,6 +235,16 @@ def _flags(hits: list[dict]) -> set[str]:
 
 
 async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
+    """Every question ends within ANSWER_DEADLINE seconds, whatever the LLM does (a bridge, an answer and a
+    second chance on a slow CPU once added up to more than three minutes). Past it: the honest "busy" reply."""
+    try:
+        return await asyncio.wait_for(_answer(req, user_jwt), timeout=config.ANSWER_DEADLINE)
+    except asyncio.TimeoutError:
+        log.info("answer deadline reached")
+        return ChatResponse(answer=_t("busy", is_arabic(req.message)), flags=[])
+
+
+async def _answer(req: ChatRequest, user_jwt: str) -> ChatResponse:
     """Second chance: a question that would end with "no information" is restated once by the local LLM (MSA +
     English) and searched again. Questions answered the first time are never touched; only failing ones pay the
     extra seconds. Same permissions: the second search goes through the same API."""

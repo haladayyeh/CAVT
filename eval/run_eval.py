@@ -40,11 +40,15 @@ def main():
                 r.raise_for_status()
                 tokens[u] = r.json()["token"]
             t0 = time.perf_counter()
-            r = c.post("/api/chat", json={"message": q["question"], "history": []},
-                       headers={"Authorization": f"Bearer {tokens[u]}"})
+            try:   # one stuck answer must not stop the whole run: it is counted, as a miss, and shown
+                r = c.post("/api/chat", json={"message": q["question"], "history": []},
+                           headers={"Authorization": f"Bearer {tokens[u]}"})
+                res = r.json() if r.status_code == 200 else {"answer": f"HTTP {r.status_code}", "citations": [],
+                                                             "flags": []}
+            except httpx.HTTPError as error:
+                res = {"answer": f"ERROR {type(error).__name__}", "citations": [], "flags": []}
             ms = (time.perf_counter() - t0) * 1000
             times.append(ms)
-            res = r.json() if r.status_code == 200 else {"answer": f"HTTP {r.status_code}", "citations": [], "flags": []}
             cited = {x["documentId"] for x in res.get("citations", [])}
             flags = set(res.get("flags", []))
             leak = cited & set(q.get("forbid_docs", []))

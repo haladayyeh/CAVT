@@ -308,3 +308,10 @@ def test_a_pdf_cover_grid_and_plain_text_are_read_right():
     assert pdf_tables(cover)[0] == "رقم الوثيقة: HR-D07 | القسم: الموارد البشرية\nالإصدار: 2 | التاريخ: 2025-01-01"
     prose = "الإجازة السنوية 21 يوم عمل في السنة، وترتفع إلى 30 يوما بعد 10 سنوات خدمة.\n     للسنة التالية."
     assert pdf_tables(prose)[0] == prose
+
+
+def test_an_arabic_code_flipped_by_the_pdf_is_put_back():
+    from ingest.extract import pdf_tables
+    page = ("     الحالة        المبلغ (دينار)        رقم العهدة\n"
+            "     ضمن المدة     250                  ع001-")
+    assert pdf_tables(page)[0] == "رقم العهدة: ع-001 | المبلغ (دينار): 250 | الحالة: ضمن المدة"

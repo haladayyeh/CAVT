@@ -79,3 +79,18 @@ def test_flattened_works_on_pillow_images_and_leaves_the_size():
     result = imageclean.flattened(Image.fromarray(shadowed_page()))
     assert result.size == (800, 1000)
     assert set(np.unique(np.asarray(result))) <= {0, 255}
+
+
+def test_a_level_fold_line_does_not_hide_the_tilt():
+    # the scans fold line stays level while the page is tilted: the tilt is still found (D14, D119, D125)
+    folded = page(3)
+    folded[495:499, :] = 0
+    assert imageclean.tilt(folded) == pytest.approx(-3, abs=0.5)
+
+
+def test_even_takes_out_a_shadow_and_keeps_grey():
+    shadowed = page(0).astype(np.int16)
+    shadowed[:, 400:] -= 80
+    evened = imageclean.even(np.clip(shadowed, 0, 255).astype(np.uint8))
+    assert abs(int(evened[60, 200]) - int(evened[60, 600])) < 20      # the paper is one shade again
+    assert evened[129, 300] < 100 and evened[129, 600] < 100           # the writing is still dark on both sides

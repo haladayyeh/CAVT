@@ -22,6 +22,7 @@ except ImportError:  # OCR still works, only without the cleanup
     cv2 = np = None
 
 MAX_TILT = 15       # degrees searched on each side
+SPECK = 4                # ink pieces smaller than this (in the 900 px copy) are specks
 MIN_TILT = 0.4      # smaller tilts are left alone
 MIN_SIDE = 100      # pixels; tiny images are left alone
 
@@ -30,12 +31,27 @@ def available() -> bool:
     return cv2 is not None
 
 
+def _text_ink(small):
+    """The writing only. A scan's fold line or page edge is a long straight line that stays level when the page is
+    tilted: measured with it, a page tilted 2.4 degrees looked level (0) and read as noise (D14, D119, D125).
+    So the light is evened out first (a shadow is no ink), lines that cross most of the page are taken away, and so are specks."""
+    background = cv2.medianBlur(small, 31)
+    even = cv2.divide(small, background, scale=255)
+    ink = cv2.threshold(cv2.medianBlur(even, 3), 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
+    height, width = ink.shape
+    lines = (cv2.morphologyEx(ink, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (width * 4 // 5, 1)))
+             | cv2.morphologyEx(ink, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, height * 4 // 5))))
+    ink = cv2.subtract(ink, cv2.dilate(lines, np.ones((3, 3), np.uint8)))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(ink, 8)
+    ink[np.isin(labels, np.where(stats[:, cv2.CC_STAT_AREA] < SPECK)[0])] = 0
+    return ink
+
+
 def tilt(gray) -> float:
     """Degrees to turn the image (positive = counter-clockwise) to level its lines."""
     scale = min(1.0, 900 / max(gray.shape))
     small = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-    ink = cv2.threshold(cv2.medianBlur(small, 3), 0, 255,
-                        cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
+    ink = _text_ink(small)
     height, width = ink.shape
     centre = (width / 2, height / 2)
 
@@ -66,6 +82,13 @@ def straighten(gray):
 def clean(gray):
     return cv2.threshold(cv2.medianBlur(gray, 3), 0, 255,
                          cv2.THRESH_BINARY | cv2.THRESH_OTSU)[1]
+
+
+def even(gray):
+    """The light evened out (the page divided by its own background), still in grey: a blurred, grainy scan reads
+    better like this than in black and white, where the grain becomes dots and thin letters break."""
+    window = max(31, (min(gray.shape) // 40) | 1)
+    return cv2.divide(gray, cv2.medianBlur(gray, window), scale=255)
 
 
 def flatten(gray):
@@ -100,6 +123,10 @@ def straightened(image):
 def cleaned(image):
     """A black and white copy without scanner noise, or None without OpenCV."""
     return _apply(image, clean)
+
+
+def evened(image):
+    return _apply(image, even)
 
 
 def flattened(image):

@@ -42,7 +42,7 @@ PAGE_MODES = (4, 6)      # tesseract --psm: 4 = one column of blocks, 6 = one si
 SMALLER = (2 / 3, 1 / 2)  # 200 and 150 dpi for a page drawn at 300
 SHRINKABLE = 1200        # pixels on the short side; smaller images are not shrunk
 DEFAULT_DPI = 300
-CACHE_VERSION = "6"      # raise it when the OCR steps change
+CACHE_VERSION = "7"      # raise it when the OCR steps change
 TIMEOUT_SECONDS = 180
 INSTALL_HINT = ("tesseract not found: sudo apt install tesseract-ocr "
                 "tesseract-ocr-ara tesseract-ocr-osd")
@@ -350,7 +350,7 @@ def _read(image, has_osd: bool, dpi: int | None) -> tuple[str, list[float]]:
         # Cleaning can erase the dots of small letters, so it must earn its place
         # The turn was guessed from a noise reading, so it can be wrong: the page as it came is cleaned too
         for picture in upright[-1:] + ([] if pictures is upright else pictures[-1:]):
-            for copy in (imageclean.flattened(picture), imageclean.cleaned(picture)):
+            for copy in (imageclean.evened(picture), imageclean.flattened(picture), imageclean.cleaned(picture)):
                 if copy is None or _mean(best[1]) >= GOOD_CONFIDENCE:
                     continue
                 consider(copy)

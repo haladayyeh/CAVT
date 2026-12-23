@@ -221,8 +221,11 @@ TABLE_CELL_MAX_WORDS = 8          # a cell is short; a justified paragraph with 
 _ARABIC = re.compile(r"[\u0600-\u06FF]")
 
 
+_FLIPPED_CODE = re.compile(r"^([\u0600-\u06FF]+)(\d+)-$")   # "ع-001" comes out of an Arabic PDF as "ع001-"
+
+
 def _cells(line: str) -> list[str]:
-    return [c.strip() for c in _CELL_GAP.split(line.strip()) if c.strip()]
+    return [_FLIPPED_CODE.sub(r"\1-\2", c.strip()) for c in _CELL_GAP.split(line.strip()) if c.strip()]
 
 
 def _is_row(cells: list[str]) -> bool:

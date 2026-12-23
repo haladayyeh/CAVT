@@ -180,3 +180,23 @@ def test_lists_titles_and_table_rows_are_not_joined():
                                "2. كشف علامات الفصل الأخير")) == 3
     rows = "الاسم: شركة الميزان للتجهيزات | المبلغ: 87,400 دينار\nالاسم: شركة الرؤية للتوريدات | المبلغ: 83,900 دينار"
     assert len(split_sentences(rows)) == 2
+
+
+def test_a_whole_letter_with_no_full_stop_is_never_quoted():
+    # a circular with no full stops came out as one 70-word "sentence" and was quoted for an attendance question
+    from app.levels import best_sentences
+    blob = " ".join(["تعميم ساعات الدوام الصيفي إلى جميع الموظفين من مسؤول الديوان التاريخ الرقم الموضوع"] * 6)
+    policy = "يسمح بتأخير صباحي لا يتجاوز 15 دقيقة عن الدوام ثلاث مرات في الشهر."
+    best = best_sentences("ازا تاخرت عالدوام شو بصير؟", [{"text": blob, "documentId": "c"},
+                                                          {"text": policy, "documentId": "p"}], k=1)
+    assert best and best[0]["sentence"] == policy
+
+
+def test_a_letters_fields_and_letterhead_are_not_joined_into_one_sentence():
+    memo = ("بيانات اختبار مصطنعة: لا تمثل أي جهة أو شخص حقيقي\n"
+            "إلى: جميع الموظفين في المركز الرئيسي ومركز الأطراف\n"
+            "الموضوع: تعميم ساعات الدوام الصيفي لعام 2026 لجميع الأقسام\n"
+            "تعتمد ساعات الدوام الصيفي من الساعة 7:30 صباحا إلى 2:30 مساء من الأحد إلى الخميس.")
+    sentences = split_sentences(memo)
+    assert sentences[-1].startswith("تعتمد ساعات الدوام الصيفي")          # the real sentence stands alone
+    assert not any("بيانات اختبار مصطنعة" in s and "تعتمد" in s for s in sentences)

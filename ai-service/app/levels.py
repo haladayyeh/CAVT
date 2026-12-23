@@ -38,6 +38,10 @@ MIN_COVERAGE = 0.25          # share of the question's words in the best sentenc
 MIN_SIMILARITY = 0.35        # cosine(question, best result) with bge-m3
 CLEAR_COVERAGE = 0.5         # one sentence is enough (level 1, no LLM)
 MIN_SENTENCE_WORDS = 3
+# A "sentence" longer than this is not one: a letter or circular with no full stops came out whole (letterhead,
+# date, number, subject...) and was quoted because it held one word of the question. Such text is never QUOTED
+# (best_sentences); the LLM still reads it (candidate_sentences, excerpts).
+MAX_QUOTE_WORDS = 60
 
 
 _TRAILING_PUNCT = re.compile(r"[؟?!.,،؛:]+$")
@@ -66,6 +70,15 @@ _LINE_END = re.compile(r"[.!؟?:؛;]\s*$")
 _LINE_START_NEW = re.compile(r"^\s*([-•*▪◦]|\(?\d{1,3}[.)\-]|\(?[أ-ي][.)]\s|§|المادة|الماده|الفصل|الباب|"
                              r"article|section|chapter)", re.IGNORECASE)
 WRAP_MIN_WORDS = 6           # a line wrapped by the PDF is long; a list item or a title line is usually short
+# A letter's field line ("إلى: جميع الموظفين", "الموضوع: ...", "Ref: OUT/2026/0029") or a letterhead line with a
+# label: never joined to or from. Joined, a circular came out as one "sentence" from its letterhead to its first
+# real sentence, so the letterhead was no longer recognised as boilerplate and the fields were quoted.
+_FIELD_LINE = re.compile(r"^\s*[^\s:]+(\s+[^\s:]+){0,2}\s*:")
+FIELD_MAX_WORDS = 10         # "Article 70: Students arriving late ..." is a long sentence, not a field
+
+
+def _is_field(line: str) -> bool:
+    return bool(_FIELD_LINE.match(line)) and len(line.split()) <= FIELD_MAX_WORDS
 
 
 def join_wrapped_lines(text: str) -> str:
@@ -78,7 +91,8 @@ def join_wrapped_lines(text: str) -> str:
     for line in lines:
         prev = out[-1] if out else ""
         if (prev.strip() and line.strip() and not _LINE_END.search(prev) and len(prev.split()) >= WRAP_MIN_WORDS
-                and not _LINE_START_NEW.match(line) and " | " not in prev and " | " not in line):
+                and not _LINE_START_NEW.match(line) and " | " not in prev and " | " not in line
+                and not _is_field(prev) and not _is_field(line)):
             out[-1] = prev.rstrip() + " " + line.lstrip()
         else:
             out.append(line)
@@ -125,7 +139,8 @@ def best_sentences(question: str, hits: list[dict], k: int = 2, skip: set[str] |
     scored = []
     for i, h in enumerate(hits):
         for s in candidate_sentences(h, skip):
-            scored.append({"coverage": _coverage(q, s), "sentence": s, "hit_index": i})
+            if len(s.split()) <= MAX_QUOTE_WORDS:
+                scored.append({"coverage": _coverage(q, s), "sentence": s, "hit_index": i})
     scored.sort(key=lambda x: (x["coverage"], -x["hit_index"]), reverse=True)
     return scored[:k]
 

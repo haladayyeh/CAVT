@@ -7,9 +7,12 @@ import { api, type Action, type Filing, type Session, type Upload as Uploaded } 
 import { cn } from '@/lib/utils'
 import { Button, Chip, errorText, Facts, Field, Heading, inputClass, LevelChip, Note, PageTitle, Panel, Path, ReviewChip, useLoad, useTexts } from './ui'
 
+/* A suggestion made by ingest names its department and level suggestedDepartment / suggestedLevel
+   (ai-service/ingest/adapters.py); one made by an upload names them department / level. Both are read. */
 export const filingOf = (json?: string): Filing => {
   try {
-    return JSON.parse(json ?? '{}') as Filing
+    const raw = JSON.parse(json ?? '{}') as Filing & { suggestedDepartment?: string | null; suggestedLevel?: number | null }
+    return { ...raw, department: raw.department ?? raw.suggestedDepartment, level: raw.level ?? raw.suggestedLevel }
   } catch {
     return {}
   }

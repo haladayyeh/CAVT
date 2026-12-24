@@ -33,6 +33,8 @@ function Item({ session, action, rules, onDone }: { session: Session; action: Ac
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const rule = rules.find((r) => r.id === ruleId)
+  // a suggestion made by ingest holds no title: the document's own title is shown (the reviewer may open it)
+  const named = useLoad(() => (proposal.title || !action.documentId ? Promise.resolve(null) : api.document(session, action.documentId).then((d) => d.document.title).catch(() => null)), `title-${action.id}`)
   const shown = rule ? { ...proposal, suggestedFolder: rule.folder, department: rule.department, owner: rule.owner, level: rule.level, tags: rule.tags, confidence: undefined } : action.finalPayload ? { ...proposal, ...filingOf(action.finalPayload) } : proposal
 
   async function decide(approve: boolean) {
@@ -52,7 +54,7 @@ function Item({ session, action, rules, onDone }: { session: Session; action: Ac
     <Panel className="flex h-full flex-col gap-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <Heading><bdi>{proposal.title ?? action.type}</bdi></Heading>
+          <Heading><bdi>{proposal.title ?? named.data ?? w.approve.untitled}</bdi></Heading>
           <p className="mt-1 text-sm text-muted-foreground">{w.approve.by} <bdi>{action.proposedBy}</bdi> · {formatTime(action.createdAt, lang)}</p>
         </div>
         <ReviewChip status={action.status} />

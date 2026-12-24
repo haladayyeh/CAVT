@@ -33,7 +33,7 @@ export type Filing = {
   guideLine?: string; confidence?: number; needsOcr?: boolean
 }
 export type Action = {
-  id: number; type: string; payload: string; finalPayload?: string; proposedBy: string; status: string
+  id: number; type: string; documentId?: string | null; payload: string; finalPayload?: string; proposedBy: string; status: string
   reviewer?: string; reviewNote?: string; createdAt: string; canReview: boolean
 }
 export type Rule = { id: string; folder: string; department?: string | null; owner: string; level?: number | null; tags: string[] }

@@ -9,14 +9,14 @@ import { Reveal } from '@/components/cavt/reveal'
 import { api, type Answer, type Session, type Turn } from '@/lib/cavt-api'
 import { clearChats, readChats, removeChat, saveChat, type Chat, type Exchange } from '@/lib/chats'
 import { cn } from '@/lib/utils'
-import { Chip, Drawer, errorText, formatTime, useTexts } from './ui'
+import { Chip, Drawer, errorText, formatTime, StatusChip, useTexts } from './ui'
 
 export function Ask({ session, onOpen, first }: { session: Session; onOpen: (id: string) => void; first?: string }) {
   const { w, lang } = useTexts()
   const reduced = useReducedMotion()
   const [thread, setThread] = useState<Exchange[]>([])
-  // Students can return to their last five conversations.
-  const keeps = session.role === 'student'
+  // Everyone can return to their last five conversations (kept in this browser only, under their own username).
+  const keeps = true
   const [chats, setChats] = useState<Chat[]>(() => (keeps ? readChats(session.username) : []))
   const [chatId, setChatId] = useState(() => crypto.randomUUID())
   const [listOpen, setListOpen] = useState(false)
@@ -38,7 +38,9 @@ export function Ask({ session, onOpen, first }: { session: Session; onOpen: (id:
     setThread((x) => [...x, { question }])
     const finish = (result: Partial<Exchange>) => setThread((x) => x.map((e, i) => (i === x.length - 1 ? { ...e, ...result } : e)))
     try {
-      const answered: Exchange = { question, answer: await api.ask(session, question, history), at: new Date().toISOString() }
+      const started = performance.now()
+      const reply = await api.ask(session, question, history)
+      const answered: Exchange = { question, answer: reply, at: new Date().toISOString(), ms: Math.round(performance.now() - started) }
       finish(answered)
       if (keeps) setChats(saveChat(session.username, chatId, [...thread, answered]))
     } catch (e) {
@@ -168,7 +170,7 @@ export function Ask({ session, onOpen, first }: { session: Session; onOpen: (id:
                 <span className="mt-2 grid size-5 shrink-0 place-items-center rounded-md bg-blush text-burgundy" aria-hidden="true"><Check className="size-3" /></span>
               </div>
             </Reveal>
-            {x.answer && <AnswerCard answer={x.answer} onOpen={onOpen} old={x.old} at={x.at} onAgain={busy ? undefined : () => void send(x.question)} />}
+            {x.answer && <AnswerCard answer={x.answer} onOpen={onOpen} old={x.old} at={x.at} ms={x.ms} onAgain={busy ? undefined : () => void send(x.question)} />}
             {x.error && <p role="alert" className="text-[15px] text-primary">{x.error}</p>}
             {!x.answer && !x.error && (
               <div className="grid place-items-center py-6">
@@ -211,7 +213,7 @@ function ChatList({ chats, current, onOpen, onRemove, onClear }: { chats: Chat[]
 }
 
 /* The welcome page's answer panel, with the real answer: words fade in, then the numbered sources. */
-function AnswerCard({ answer, onOpen, old, at, onAgain }: { answer: Answer; onOpen: (id: string) => void; old?: boolean; at?: string; onAgain?: () => void }) {
+function AnswerCard({ answer, onOpen, old, at, ms, onAgain }: { answer: Answer; onOpen: (id: string) => void; old?: boolean; at?: string; ms?: number; onAgain?: () => void }) {
   const { w, lang } = useTexts()
   const lines = answer.answer.split('\n').filter((l) => l.trim())
   const total = lines.reduce((n, l) => n + l.split(/\s+/).length, 0)
@@ -251,13 +253,16 @@ function AnswerCard({ answer, onOpen, old, at, onAgain }: { answer: Answer; onOp
               <button type="button" onClick={() => onOpen(c.documentId)} className="group flex w-full items-start gap-3 rounded-lg border border-primary/20 bg-blush/50 px-3.5 py-2.5 text-start transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
                 <span className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-burgundy tabular-nums"><Quote className="size-3" aria-hidden="true" />[{i + 1}]</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-foreground"><bdi>{c.title}</bdi></span>
+                  <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground"><bdi>{c.title}</bdi>{c.status && c.status !== 'approved' && <StatusChip status={c.status} />}</span>
                   {c.snippet && <span dir="auto" className="mt-0.5 line-clamp-2 block text-[13px] leading-relaxed text-foreground/70">{c.snippet}</span>}
                 </span>
               </button>
             </li>
           ))}
         </ul>
+      )}
+      {!old && ms !== undefined && (
+        <p className="answer-word mt-4 text-xs text-muted-foreground tabular-nums" style={{ animationDelay: `${after}ms` }}>{w.ask.took.replace('{s}', (ms / 1000).toFixed(1))}</p>
       )}
       {old && at && (
         <p className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-muted-foreground">

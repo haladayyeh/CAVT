@@ -1,7 +1,7 @@
 import type { Answer } from './cavt-api'
 
 /* A user's last five conversations, kept in this browser under their own username. */
-export type Exchange = { question: string; answer?: Answer; error?: string; at?: string; old?: boolean }
+export type Exchange = { question: string; answer?: Answer; error?: string; at?: string; old?: boolean; ms?: number }
 export type Chat = { id: string; at: string; thread: Exchange[] }
 
 const LIMIT = 5

@@ -74,9 +74,23 @@ def _t(key: str, ar: bool, **kw) -> str:
     return MSG[key]["ar" if ar else "en"].format(**kw)
 
 
-def _cite(h: dict) -> Citation:
+SNIPPET_CHARS = 200
+
+
+def _snippet(h: dict, question: str) -> str:
+    """What the source card shows under the title: the passage's sentence closest to the question, not its first
+    200 characters (they were the cover page: the metadata line, the letterhead, the document number)."""
+    if question:
+        best = levels.best_sentences(question, [h], k=1, skip=set())
+        if best and best[0]["coverage"] > 0:
+            return best[0]["sentence"][:SNIPPET_CHARS]
+    sentences = levels.candidate_sentences(h, set())
+    return (sentences[0] if sentences else levels._CHUNK_HEADER.sub("", h.get("text") or ""))[:SNIPPET_CHARS]
+
+
+def _cite(h: dict, question: str = "") -> Citation:
     return Citation(documentId=h["documentId"], title=h["title"], chunkId=h.get("chunkId"),
-                    page=h.get("page"), snippet=(h.get("text") or "")[:200], status=h.get("status"))
+                    page=h.get("page"), snippet=_snippet(h, question), status=h.get("status"))
 
 
 OLD = ("superseded", "draft")
@@ -502,7 +516,7 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: dict |
         used = used[:5]
         lines = [_t("docs", ar)] + [f"{i}. {h['title']} · {h.get('status')} · p.{h.get('page')} [{i}]"
                                      for i, h in enumerate(used, 1)]
-        return ChatResponse(answer="\n".join(lines), citations=[_cite(h) for h in used], flags=sorted(_flags(used)))
+        return ChatResponse(answer="\n".join(lines), citations=[_cite(h, req.message) for h in used], flags=sorted(_flags(used)))
 
     if conflict is None:
         conflict = levels.detect_reported_conflict(hits)
@@ -577,7 +591,7 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: dict |
             if not check["ok"]:
                 answer += "\n\n" + _t("unverified", ar)
                 flags.add("unverified_numbers")
-            response = ChatResponse(answer=answer, citations=[_cite(h) for h in used], flags=sorted(flags))
+            response = ChatResponse(answer=answer, citations=[_cite(h, req.message) for h in used], flags=sorted(flags))
             if key:
                 _cache_put(key, response)
             return response
@@ -612,4 +626,4 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: dict |
     flags = _flags(used)
     if conflict:
         flags.add("conflict")
-    return ChatResponse(answer="\n".join(parts), citations=[_cite(h) for h in used], flags=sorted(flags))
+    return ChatResponse(answer="\n".join(parts), citations=[_cite(h, req.message) for h in used], flags=sorted(flags))

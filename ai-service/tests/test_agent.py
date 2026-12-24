@@ -521,3 +521,12 @@ def test_a_not_found_written_in_other_words_gets_a_second_look(monkeypatch):
     r, _ = two_eyes(monkeypatch, lambda q: [D87], lambda q: [],
                     [first_answer, "كم ساعة | how many credit hours", "الخطة تذكر 4 ساعات [1]."])
     assert r.answer.startswith("لا توجد وثيقة معتمدة")
+
+
+def test_the_source_card_shows_the_sentence_closest_to_the_question():
+    cover = {"documentId": "l04", "title": "Student Regulations Handbook", "status": "approved",
+             "text": "[Student Regulations Handbook | StudentAffairs | approved | v1 | 2026-08-20]\n"
+                     "Article 36: Late registration ends one week after classes begin.\n"
+                     "Program: Mechatronics | Credit hours: 78 | Fee per hour (JOD): 21"}
+    assert agent._snippet(cover, "What is the fee per hour for Mechatronics?").startswith("Program: Mechatronics")
+    assert not agent._snippet(cover, "").startswith("[")          # never the metadata line

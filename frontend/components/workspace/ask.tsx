@@ -212,27 +212,46 @@ function ChatList({ chats, current, onOpen, onRemove, onClear }: { chats: Chat[]
   )
 }
 
-/* The welcome page's answer panel, with the real answer: words fade in, then the numbered sources. */
+const WORD_MS = 20
+/* Words, with a source mark such as [1] or [1, 2] always kept in one piece. */
+const wordsOf = (line: string) => line.match(/(?:\[\d+(?:\s*[,،]\s*\d+)*\]|\S)+/g) ?? []
+
+/* The welcome page's answer panel, with the real answer: it is written word by word, then come the warnings and the
+   numbered sources. A press on the card shows everything at once. */
 function AnswerCard({ answer, onOpen, old, at, ms, onAgain }: { answer: Answer; onOpen: (id: string) => void; old?: boolean; at?: string; ms?: number; onAgain?: () => void }) {
   const { w, lang } = useTexts()
   const lines = answer.answer.split('\n').filter((l) => l.trim())
-  const total = lines.reduce((n, l) => n + l.split(/\s+/).length, 0)
-  const pace = old ? 0 : Math.min(40, 1600 / Math.max(1, total))
-  const starts = lines.map((_, i) => lines.slice(0, i).reduce((n, l) => n + l.split(/\s+/).length, 0))
-  const after = old ? 0 : total * pace + 250
+  const words = lines.map(wordsOf)
+  const starts = words.map((_, i) => words.slice(0, i).reduce((n, l) => n + l.length, 0))
+  const after = words.reduce((n, l) => n + l.length, 0) * WORD_MS + 250
+  const reduced = useReducedMotion()
+  const [written, setWritten] = useState(false)
+  const whole = written || !!old || reduced
+  const appear = (delay: number) => (whole ? { animationName: 'none' } : { animationDelay: `${delay}ms` })
+
+  useEffect(() => {
+    if (whole) return
+    const id = window.setTimeout(() => setWritten(true), after + 500)
+    return () => window.clearTimeout(id)
+  }, [whole, after])
   const flags = answer.flags.filter((f) => f !== 'no_evidence')
 
   return (
-    <article className="rounded-2xl border border-primary/40 bg-card p-5 shadow-[0_30px_70px_-40px_rgba(122,14,21,0.5)] md:p-7">
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground"><CavtMark className="h-4" /></span>
-        {flags.map((f) => <Chip key={f} tone="amber">{w.flags[f] ?? f}</Chip>)}
-      </div>
+    <article
+      onClickCapture={(e) => {
+        if (whole) return
+        // The first press only completes the text: it must not open a source that is not visible yet.
+        e.preventDefault()
+        e.stopPropagation()
+        setWritten(true)
+      }}
+      className="rounded-2xl border border-primary/40 bg-card p-5 shadow-[0_30px_70px_-40px_rgba(122,14,21,0.5)] md:p-7">
+      <span className="mb-4 grid size-7 place-items-center rounded-md bg-primary text-primary-foreground"><CavtMark className="h-4" /></span>
       <div className="flex flex-col gap-2 text-[17px] leading-[1.8] text-foreground">
-        {lines.map((line, l) => (
+        {words.map((line, l) => (
           <p key={l} dir="auto">
-            {line.split(/\s+/).map((word, i) => (
-              <span key={i} className="answer-word" style={{ animationDelay: `${(starts[l] + i) * pace}ms` }}>
+            {line.map((word, i) => (
+              <span key={i} className="answer-word" style={appear((starts[l] + i) * WORD_MS)}>
                 {word.split(/(\[\d+\])/).map((part, p) => {
                   const n = Number(part.match(/^\[(\d+)\]$/)?.[1])
                   const source = n ? answer.citations[n - 1] : undefined
@@ -246,8 +265,13 @@ function AnswerCard({ answer, onOpen, old, at, ms, onAgain }: { answer: Answer; 
           </p>
         ))}
       </div>
+      {flags.length > 0 && (
+        <ul className="answer-word mt-5 flex flex-wrap items-center gap-2" style={appear(after)}>
+          {flags.map((f) => <li key={f}><Chip tone="amber">{w.flags[f] ?? f}</Chip></li>)}
+        </ul>
+      )}
       {answer.citations.length > 0 && (
-        <ul className="answer-word mt-6 flex flex-col gap-2 border-t border-border pt-5" style={{ animationDelay: `${after}ms` }}>
+        <ul className="answer-word mt-6 flex flex-col gap-2 border-t border-border pt-5" style={appear(after)}>
           {answer.citations.map((c, i) => (
             <li key={c.documentId + i}>
               <button type="button" onClick={() => onOpen(c.documentId)} className="group flex w-full items-start gap-3 rounded-lg border border-primary/20 bg-blush/50 px-3.5 py-2.5 text-start transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
@@ -262,7 +286,7 @@ function AnswerCard({ answer, onOpen, old, at, ms, onAgain }: { answer: Answer; 
         </ul>
       )}
       {!old && ms !== undefined && (
-        <p className="answer-word mt-4 text-xs text-muted-foreground tabular-nums" style={{ animationDelay: `${after}ms` }}>{w.ask.took.replace('{s}', (ms / 1000).toFixed(1))}</p>
+        <p className="answer-word mt-4 text-xs text-muted-foreground tabular-nums" style={appear(after)}>{w.ask.took.replace('{s}', (ms / 1000).toFixed(1))}</p>
       )}
       {old && at && (
         <p className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-muted-foreground">

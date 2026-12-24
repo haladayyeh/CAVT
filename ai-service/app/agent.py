@@ -201,6 +201,26 @@ def _renumber(answer: str, cited: list[int], sent: int) -> str:
     return re.sub(r"\[(\d+)\]", lambda m: f"[{order.get(int(m.group(1)), m.group(1))}]", answer)
 
 
+NEW_LINE_COVERAGE = 0.6      # share of the restated question's words the new line must hold
+
+
+def _new_line_answers(answer: str, cited: set[str], restated: str, before: dict, after: dict) -> bool:
+    """The second answer rests on a line the LLM had NOT been shown the first time, though the document is the same.
+    A passage is cut to LLM_SOURCE_CHARS: an Arabic question shares no word with an English table, so the first rows
+    were kept and the row asked about was cut ("Program: Mechatronics | ... | Fee per hour (JOD): 21"). The restated
+    question brings that row in. Accepted only when the line matches the restated question better than everything
+    shown before and holds a number of the answer: another page of the same report is not enough."""
+    halves = [t for half in restated.split("|") if (t := levels.terms(half))]
+    score = lambda line: max((levels._coverage(t, line) for t in halves), default=0.0)
+    numbers = levels._numbers(re.sub(r"\[\d+\]", " ", answer or ""))
+    for doc in cited & before.keys() & after.keys():
+        seen = max((score(line) for line in before[doc]), default=0.0)
+        for line in after[doc] - before[doc]:
+            if score(line) >= NEW_LINE_COVERAGE and score(line) > seen and numbers & levels._numbers(line):
+                return True
+    return False
+
+
 def _needs_bridge(question: str, top: list[dict], reason: str) -> bool:
     if reason == "semantic_match":               # the question's words are not in the sources: same meaning only
         return True
@@ -317,37 +337,45 @@ async def run(req: ChatRequest, user_jwt: str) -> ChatResponse:
 async def _answer(req: ChatRequest, user_jwt: str) -> ChatResponse:
     """Second chance: a question that would end with "no information" is restated once by the local LLM (MSA +
     English) and searched again. Questions answered the first time are never touched; only failing ones pay the
-    extra seconds. Same permissions: the second search goes through the same API."""
+    extra seconds. Same permissions: the second search goes through the same API.
+    In the middle of a conversation too, when the question names its own subject; it is then read as a new question.
+    A follow-up ("وكم مدته؟") is left alone: restated without its subject it would find some other program's answer."""
     started = time.monotonic()
-    read: set = set()                   # documents the LLM already read the first time
+    read: dict = {}                     # documents the LLM already read the first time, and the lines it was shown
     response = await _run(req, user_jwt, read=read)
     left = config.ANSWER_DEADLINE - (time.monotonic() - started)
     # "لا توجد وثيقة معتمدة تذكر عدد الساعات ..." is a "not found" with sources around it: worth a second look too,
     # but then only a document the first answer did not cite may replace it (it may be an honest partial answer)
     doubtful = "no_evidence" not in response.flags and bool(_OPENS_NEGATIVE.match(response.answer or ""))
     if not (config.SECOND_CHANCE and ("no_evidence" in response.flags or doubtful) and llm.available()
-            and not req.history and _llm_busy < config.LLM_MAX_BUSY and left > config.SECOND_CHANCE_MIN_SECONDS):
+            and (not req.history or levels.stands_alone(req.message))
+            and _llm_busy < config.LLM_MAX_BUSY and left > config.SECOND_CHANCE_MIN_SECONDS):
         return response
     try:   # the API waits 90 s for this service: past the deadline, the first answer stands
         # a few seconds before the whole answer's deadline, so a second chance that runs out of time leaves the
         # first answer ("no information") standing instead of the "busy" reply
-        second = await asyncio.wait_for(_second_chance(req, user_jwt), timeout=left - config.SECOND_CHANCE_MARGIN)
+        reread: dict = {}
+        alone = req.model_copy(update={"history": []})
+        second = await asyncio.wait_for(_second_chance(alone, user_jwt, reread), timeout=left - config.SECOND_CHANCE_MARGIN)
     except asyncio.TimeoutError:
         return response
     # only NEW evidence counts: if the answer cites only documents the LLM already read and judged as not
     # answering the first time, the restated question just stretched them (a procurement report taken as the
     # audit result the user may not see). A document found only by the restated question is new evidence.
+    # Or a line of a document it did read, when that line had been cut from the passage (_new_line_answers).
+    cited = {str(c.documentId) for c in second.citations} if second is not None else set()
+    new_line = bool(cited) and _new_line_answers(second.answer, cited, _restated.get(normalize(req.message), ""), read, reread)
     found = second is not None and "no_evidence" not in second.flags \
-        and (not config.NEW_EVIDENCE_ONLY or any(str(c.documentId) not in read for c in second.citations))
+        and (not config.NEW_EVIDENCE_ONLY or new_line or any(d not in read for d in cited))
     if found and doubtful:
         first = {str(c.documentId) for c in response.citations}
-        found = any(str(c.documentId) not in first for c in second.citations) \
+        found = (new_line or any(d not in first for d in cited)) \
             and not _OPENS_NEGATIVE.match(second.answer or "")
     log.info("second chance: %s", "answered" if found else "still nothing")   # no question text in the log
     return second if found else response
 
 
-async def _second_chance(req: ChatRequest, user_jwt: str) -> ChatResponse | None:
+async def _second_chance(req: ChatRequest, user_jwt: str, read: dict | None = None) -> ChatResponse | None:
     global _llm_busy
     _llm_busy += 1
     try:
@@ -356,10 +384,10 @@ async def _second_chance(req: ChatRequest, user_jwt: str) -> ChatResponse | None
         restated = await _restate(req.message)
     finally:
         _llm_busy -= 1
-    return await _run(req, user_jwt, restated) if restated else None
+    return await _run(req, user_jwt, restated, read) if restated else None
 
 
-async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | None = None) -> ChatResponse:
+async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: dict | None = None) -> ChatResponse:
     ar = is_arabic(req.message)
     looked_for = f"{req.message} {restated}".strip()     # what is searched; the LLM still answers req.message
     tools = ApiTools(user_jwt)
@@ -488,8 +516,9 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
         # a short letter crowded out by a long manual): the first 3 stay exactly as before
         seen = {search.key(h) for h in top}
         top += [h for h in by_meaning if search.key(h) not in seen][:config.MEANING_SOURCES]
-        if read is not None:
-            read.update(str(h.get("documentId")) for h in top)
+        if read is not None:             # even if this question ends here (LLM busy), these are its documents
+            for h in top:
+                read.setdefault(str(h.get("documentId")), set())
         # the question in the sources' language too, when the words cannot meet: an English question on Arabic
         # sources (or the reverse), or dialect far from the documents' words. Without it the excerpt kept the
         # passage's first sentences (no shared word) and cut the one with the answer ("lab equipment tender winner":
@@ -503,6 +532,9 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
             finally:
                 _llm_busy -= 1
         excerpts = [_excerpt(req.message, h, skip, bridge) for h in top]
+        if read is not None:
+            for h, x in zip(top, excerpts):
+                read[str(h.get("documentId"))].update(line for line in levels.candidate_sentences(h, skip) if line in x)
         sources = [f"{h['title']} (status: {h.get('status')}, date: {h.get('docDate')}, page: {h.get('page')})\n{x}"
                    for h, x in zip(top, excerpts)]
         note = _conflict_note(conflict, top, hits)
@@ -512,7 +544,9 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: set | 
                      + (f"\n(The same question in Arabic | English: {bridge})" if bridge else "")
                      # with English sources or the English bridge in the prompt, the small model once answered an
                      # Arabic question in English: the language is said outright
-                     + ("\nAnswer in Arabic." if ar else "\nAnswer in English.")}]
+                     + ("\nAnswer in Arabic." if ar else "\nAnswer in English.")
+                     # it once wrote "21 ريال يمني" for a table in JOD; said only when a source has the code
+                     + (' JOD is "دينار أردني".' if ar and any("JOD" in x for x in excerpts) else "")}]
         key = None if req.history else _cache_key(req.message, top, note + bridge)   # the prompt holds both
         if key and (cached := _cache_get(key)):
             return cached

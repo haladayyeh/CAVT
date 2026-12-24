@@ -1,0 +1,40 @@
+{
+  "_about": [
+    "Correct translations for the small local LLM, used when it restates a question to search again (app/dialect.py, hints).",
+    "Only the lines whose Arabic term is in the question are shown to it, so other questions are not affected.",
+    "Right side: the exact English words used in the college's documents. To add a term, add a line."
+  ],
+  "programs": {
+    "الميكاترونكس": "Mechatronics",
+    "الأتمتة الصناعية": "Industrial Automation",
+    "الصيانة الصناعية": "Industrial Maintenance",
+    "الأنظمة الكهربائية": "Electrical Systems",
+    "الأمن السيبراني": "Cybersecurity",
+    "السلامة المهنية": "Occupational Safety",
+    "المهارات الرقمية": "Digital Skills"
+  },
+  "terms": {
+    "إيمتا": "when",
+    "كم عرض سعر": "how many quotations",
+    "السحب والإضافة": "add and drop period",
+    "الإضافة والحذف": "add and drop period",
+    "التسجيل المتأخر": "late registration",
+    "المنح": "scholarships",
+    "المنحة": "scholarship",
+    "علامة النجاح": "pass mark",
+    "الاعتراض على العلامة": "grade appeals",
+    "المخالفة البسيطة": "minor violations",
+    "المخالفات البسيطة": "minor violations",
+    "المشغل": "workshop",
+    "المشاغل": "workshops",
+    "بتسكر": "closes",
+    "تأخرت": "arriving late",
+    "عرض سعر": "quotation",
+    "عروض الأسعار": "quotations",
+    "العطاء": "tender",
+    "العطاءات": "tenders",
+    "لجنة العطاءات": "Tender Committee",
+    "السلفة": "salary advance",
+    "الإجراءات التصحيحية": "corrective action"
+  }
+}

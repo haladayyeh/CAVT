@@ -50,6 +50,31 @@ def unit_missing(question: str, sentence: str) -> bool:
     return not any(_match(unit, w) for w in re.findall(r"[^\W\d_]+", normalize(sentence)))   # "الساعات:" -> "الساعات"
 
 
+# A question in the middle of a conversation may lean on what came before ("وكم مدته؟", "how much is it?"). These
+# words ask ABOUT a subject without naming one; a question made only of them is a follow-up.
+_ASKED_ABOUT = _COUNTED_UNITS + (
+    "مده", "سعر", "اسعار", "تكلفه", "كلفه", "بكلف", "مبلغ", "قيمه", "عدد", "رقم", "تاريخ", "موعد", "مواعيد", "وقت",
+    "شروط", "شرط", "تفاصيل", "معلومات", "سبب", "مصدر", "صفحه", "نفس", "غير", "كمان", "اكثر", "اكتر", "اقل", "بالنسبه", "مثال",
+    "اشرح", "وضح", "لخص", "ترجم", "عربي", "انجليزي", "per", "price", "cost", "duration", "long", "date", "deadline", "conditions", "details",
+    "more", "less", "same", "other", "else", "about", "explain", "summarize", "translate", "example", "reason", "source", "page", "arabic", "english")
+_POINTS_BACK = re.compile(r"(^|\s)[وفبل]?(هذا|هذه|هاد|هاي|هاذا|هيك|ذلك|تلك|هدول|هذول|فيه|فيها|منه|منها|عنه|عنها|عليه|عليها|اله|الها|"
+                          r"it|its|that|this|these|those|they|them|their|he|his|she|her)(\s|$)", re.IGNORECASE)
+
+
+def stands_alone(question: str) -> bool:
+    """The question can be understood without the conversation before it: it names its own subject ("كم رسوم ساعة
+    الميكاترونكس؟") and points at nothing said earlier. When unsure the answer is no."""
+    words = [_TRAILING_PUNCT.sub("", w) for w in normalize(question).split()]
+    if _POINTS_BACK.search(" ".join(words)):
+        return False
+    topic = [w for w in words if len(w) > 1 and w not in STOP and w.removeprefix("و") not in STOP]
+    # "رسومه" and "مدتها" are "رسوم" and "مده" of something said earlier
+    bare = lambda w: re.sub(r"(?<=\w{3})(ها|هم)$", "", re.sub(r"(ته|تها|تهم)$", "ه", w))
+    named = [w for w in topic if not any(_match(a, v) for a in _ASKED_ABOUT 
+                                       for x in (w, w.removeprefix("و")) for v in (x, bare(x), x.removesuffix("ه")))]
+    return len(topic) >= 2 and len(named) >= 1
+
+
 def is_filing_question(question: str) -> bool:
     return bool(_FILING.search(normalize(question)))
 

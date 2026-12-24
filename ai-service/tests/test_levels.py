@@ -1,3 +1,5 @@
+import pytest
+
 from app.levels import best_sentences, choose_level, detect_conflict
 
 D01 = {"documentId": "d01", "title": "إجراء المشتريات (إصدار 3)", "status": "approved",
@@ -257,3 +259,49 @@ def test_a_quote_must_name_the_thing_counted():
     assert not unit_missing("كم يوم اجازه سنويه الي؟", "مدة الإجازة السنوية 21 يوم عمل.")
     assert not unit_missing("How many credit hours is it?", "Credit hours: 60")
     assert not unit_missing("قديش بقدر رئيس القسم يوافق؟", "حتى 3,000 دينار")     # no unit asked
+
+
+@pytest.mark.parametrize("question", [
+    "كم رسوم ساعة الميكاترونكس ؟",
+    "قديش رسوم الساعة ببرنامج الميكاترونكس؟",
+    "قديش سعر ساعة الميكاترونكس",
+    "كم ساعة معتمدة ببرنامج الأمن السيبراني التطبيقي؟",
+    "What is the fee per hour for Mechatronics?",
+    "شو الخطة ازا وقعت السيرفرات كلها؟",
+    "قديش مسموحلي أغيب؟",
+    "إيمتا بتسكر المكتبة يوم الخميس؟",
+    "وكم رسوم ساعة الأتمتة الصناعية؟",
+    "طيب قديش الإجازة السنوية؟",
+    "What time does the library close on Thursdays?",
+    "مين فاز بعطاء الأجهزة المخبرية؟",
+    "How many credit hours is Applied Cybersecurity?",
+    "What are the conditions for a scholarship?",
+])
+def test_a_complete_question_stands_alone(question):
+    from app import levels
+    assert levels.stands_alone(question)
+
+
+@pytest.mark.parametrize("question", [
+    "وكم مدته؟",
+    "كم رسومه بالساعة؟",
+    "وكم سعر الساعة؟",
+    "قديش رسومها؟",
+    "وللموظفين؟",
+    "How much is it?",
+    "what about the duration?",
+    "وشو شروطه؟",
+    "شو مدة هاد البرنامج؟",
+    "اشرحلي أكتر",
+    "وكم مدتها وسعرها؟",
+    "شو المصدر؟",
+    "And the fee per hour?",
+    "ترجمها للعربي",
+    "ليش؟",
+    "وكم عدد ساعاته؟",
+    "Does it apply to employees?",
+    "عطيني تفاصيل أكتر عنه",
+])
+def test_a_follow_up_does_not_stand_alone(question):
+    from app import levels
+    assert not levels.stands_alone(question)

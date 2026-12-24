@@ -1,6 +1,8 @@
 """The agent end to end, with a fake API (no Docker, no Ollama)."""
 import asyncio
 
+import pytest
+
 from app import agent, llm
 from app.schemas import ChatRequest
 
@@ -165,7 +167,8 @@ D87 = {"chunkId": 87, "documentId": "d87", "title": "Disaster Recovery Plan", "s
        "text": "If all servers fail, the IT team restores the systems from the daily backup within 4 hours."}
 
 
-def two_eyes(monkeypatch, mix, by_meaning, answers):
+def two_eyes(monkeypatch, mix, by_meaning, answers, question="شو الخطة ازا وقعت السيرفرات كلها؟", history=(),
+             choose=None):
     """Fake API: the mix and the meaning-only list differ. answers: what the LLM says, call after call."""
     agent._cache.clear()
     agent._restated.clear()
@@ -182,15 +185,15 @@ def two_eyes(monkeypatch, mix, by_meaning, answers):
     monkeypatch.setattr(agent, "ApiTools", FakeTools)
     monkeypatch.setattr(llm, "available", lambda: True)
     # no real embeddings in tests: an English passage is "about" the question only through its meaning
-    monkeypatch.setattr(agent.levels, "choose_level", lambda q, hits, *a: (2, "semantic_match")
-                        if any(h["documentId"] == "d87" for h in hits) else (0, "no_evidence"))
+    monkeypatch.setattr(agent.levels, "choose_level", lambda q, hits, *a: choose or (2, "semantic_match")
+                        if choose or any(h["documentId"] == "d87" for h in hits) else (0, "no_evidence"))
     queue = list(answers)
 
     async def fake_complete(system, messages):
         prompts.append(messages[-1]["content"])
         return queue.pop(0) if queue else None
     monkeypatch.setattr(llm, "complete", fake_complete)
-    req = ChatRequest(message="شو الخطة ازا وقعت السيرفرات كلها؟", username="u", role="staff")
+    req = ChatRequest(message=question, history=list(history), username="u", role="staff")
     return asyncio.run(agent.run(req, "jwt")), prompts
 
 
@@ -215,6 +218,66 @@ def test_second_chance_only_when_the_first_answer_is_no_information(monkeypatch)
                           ["خطة التعافي عند تعطل الخوادم | disaster recovery plan if all servers fail",
                            "The IT team restores the systems within 4 hours [1]."])
     assert len(prompts) == 2 and "4 hours" in r.answer and "no_evidence" not in r.flags   # rewrite + answer
+
+
+EARLIER = [{"role": "user", "content": "كم رسوم ساعة الميكاترونكس؟"}, {"role": "assistant", "content": "21 دينار [1]"}]
+
+
+def test_second_chance_in_the_middle_of_a_conversation(monkeypatch):
+    # the same complete question must not depend on what was asked before it
+    def mix(query):
+        return [D87] if "servers" in query else [D30]
+    r, prompts = two_eyes(monkeypatch, mix, lambda q: [],
+                          ["خطة التعافي عند تعطل الخوادم | disaster recovery plan if all servers fail",
+                           "The IT team restores the systems within 4 hours [1]."], history=EARLIER)
+    assert len(prompts) == 2 and "4 hours" in r.answer and "no_evidence" not in r.flags
+
+
+FEES = {"chunkId": 4, "documentId": "l04", "title": "Student Regulations Handbook (Full Edition)",
+        "status": "approved", "page": 4, "text": """[Student Regulations Handbook (Full Edition) | StudentAffairs | approved | v1 | 2026-08-20]
+Article 36: Late registration ends one week after classes begin, in coordination with the relevant
+department.
+Program: Industrial Maintenance | Credit hours: 72 | Fee per hour (JOD): 18 | Duration: 2 years
+Program: Industrial Automation | Credit hours: 76 | Fee per hour (JOD): 20 | Duration: 2 years
+Program: Electrical Systems | Credit hours: 70 | Fee per hour (JOD): 18 | Duration: 2 years
+Program: Mechatronics | Credit hours: 78 | Fee per hour (JOD): 21 | Duration: 2 years
+Program: Occupational Safety | Credit hours: 36 | Fee per hour (JOD): 15 | Duration: 1 year
+Program: Digital Skills | Credit hours: 30 | Fee per hour (JOD): 14 | Duration: 1 year
+Program: Applied Cybersecurity | Credit hours: 60 | Fee per hour (JOD): 24 | Duration: 2 years"""}
+ASKED_FEES = [
+    ("كم رسوم ساعة الميكاترونكس؟", "كم رسوم ساعة الميكاترونكس؟ | What is the fee per hour for Mechatronics?",
+     "لا توجد وثيقة معتمدة تذكر رسوم ساعة الميكاترونكس؛ الوثيقة تذكر رسوم مواد أخرى [1].", "21"),
+    ("كم ساعة معتمدة ببرنامج الأمن السيبراني التطبيقي؟", "كم عدد الساعات المعتمدة؟ | How many credit hours are in the "
+     "Applied Cybersecurity program?", "لا توجد وثيقة معتمدة تذكر عدد ساعات البرنامج [1].", "60")]
+
+
+@pytest.mark.parametrize("new_evidence_only", [False, True])
+@pytest.mark.parametrize("question, bridge, first, value", ASKED_FEES)
+def test_a_table_row_cut_the_first_time_is_new_evidence(monkeypatch, question, bridge, first, value, new_evidence_only):
+    from app import config
+    monkeypatch.setattr(config, "BRIDGE", False)
+    monkeypatch.setattr(config, "NEW_EVIDENCE_ONLY", new_evidence_only)
+    r, prompts = two_eyes(monkeypatch, lambda q: [FEES], lambda q: [], [first, bridge, f"الجواب {value} [1]."],
+                          question=question, history=EARLIER, choose=(2, "semantic_match"))
+    row = f"{value} | Duration" if value == "21" else "Applied Cybersecurity | Credit hours: 60"
+    assert row not in prompts[0] and row in prompts[2]          # cut the first time, there the second
+    assert "دينار أردني" in prompts[2]                          # the table says JOD, the answer must not say another currency
+    assert value in r.answer and [c.documentId for c in r.citations] == ["l04"]
+
+
+def test_another_programs_number_does_not_replace_not_found(monkeypatch):
+    # the second answer takes a number from a row that is not the one asked about: the first answer stands
+    question, bridge, first, _ = ASKED_FEES[0]
+    r, _p = two_eyes(monkeypatch, lambda q: [FEES], lambda q: [], [first, bridge, "الرسوم 18 دينار [1]."],
+                     question=question, history=EARLIER, choose=(2, "semantic_match"))
+    assert r.answer.startswith("لا توجد")
+
+
+def test_a_follow_up_gets_no_second_chance(monkeypatch):
+    # "and how long is it?" restated alone would find some other document's duration
+    r, prompts = two_eyes(monkeypatch, lambda q: [D87] if "duration" in q else [D30], lambda q: [],
+                          ["المدة | duration", "4 hours [1]."], question="وكم مدته؟", history=EARLIER)
+    assert prompts == [] and r.flags == ["no_evidence"]
 
 
 def test_an_answered_question_is_never_restated(monkeypatch):
@@ -418,7 +481,7 @@ def test_a_slow_second_chance_leaves_the_first_no_information_answer(monkeypatch
     monkeypatch.setattr(config, "SECOND_CHANCE_MIN_SECONDS", 1)
     monkeypatch.setattr(config, "SECOND_CHANCE_MARGIN", 29.8)      # the second chance gets 0.2 s
 
-    async def slow(req, jwt):
+    async def slow(*a):
         await asyncio.sleep(2)
     monkeypatch.setattr(agent, "_second_chance", slow)
     r = ask(monkeypatch, "بدي اعرف قديش راتب مدير المشتريات", [D30], llm_answer="NO_EVIDENCE")

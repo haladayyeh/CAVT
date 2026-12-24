@@ -68,7 +68,7 @@ All need headers `X-Internal-Key` and `Authorization: Bearer <same user JWT>`. R
 ```json
 // SearchHit
 { "chunkId": 12, "documentId": "uuid", "title": "...", "source": "folder", "status": "approved",
-  "classification": "internal", "docDate": "2026-03-15", "page": 1, "text": "...", "ocrConfidence": null, "score": 0.0328 }
+  "classification": "internal", "docDate": "2026-03-15", "department": "Procurement", "page": 1, "text": "...", "ocrConfidence": null, "score": 0.0328 }
 ```
 
 ```json

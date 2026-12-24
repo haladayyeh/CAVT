@@ -17,7 +17,7 @@ public class SearchService(AppDbContext db)
 {
     const string Select = """
         SELECT c.id, c.document_id, d.title, d.source, d.status, d.classification,
-               d.doc_date, c.page, c.text, c.ocr_confidence
+               d.doc_date, d.department, c.page, c.text, c.ocr_confidence
         FROM chunks c JOIN documents d ON d.id = c.document_id
         """;
 
@@ -80,9 +80,10 @@ public class SearchService(AppDbContext db)
             hits.Add(new SearchHit(
                 r.GetInt64(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5),
                 r.IsDBNull(6) ? null : r.GetFieldValue<DateOnly>(6),
-                r.IsDBNull(7) ? null : r.GetInt32(7),
-                r.GetString(8),
-                r.IsDBNull(9) ? null : r.GetFloat(9),
+                r.IsDBNull(7) ? null : r.GetString(7),
+                r.IsDBNull(8) ? null : r.GetInt32(8),
+                r.GetString(9),
+                r.IsDBNull(10) ? null : r.GetFloat(10),
                 0));
         return hits;
     }

@@ -20,7 +20,7 @@ public record ReviewRequest(string? Note, System.Text.Json.JsonElement? Override
 public record SearchRequest(string Query, float[]? Embedding, int TopK = 8, string? Source = null, string? Status = null);
 public record SearchHit(
     long ChunkId, Guid DocumentId, string Title, string Source, string Status,
-    string Classification, DateOnly? DocDate, int? Page, string Text, float? OcrConfidence, double Score);
+    string Classification, DateOnly? DocDate, string? Department, int? Page, string Text, float? OcrConfidence, double Score);
 
 public record ProposeActionRequest(string Type, Guid? DocumentId, System.Text.Json.JsonElement Payload);
 

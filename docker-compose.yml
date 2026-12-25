@@ -33,6 +33,8 @@ services:
 
   ai:
     build: ./ai-service
+    # Ollama runs on the host. Docker Desktop (Windows, macOS) knows host.docker.internal; on Linux it is added here.
+    extra_hosts: ["host.docker.internal:host-gateway"]
     environment:
       API_BASE_URL: http://api:8080
       INTERNAL_KEY: ${INTERNAL_KEY}

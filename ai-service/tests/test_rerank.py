@@ -48,6 +48,7 @@ def test_fuse_mode_is_used_by_order(monkeypatch):
 def test_busy_machine_skips_the_reranker(monkeypatch):
     monkeypatch.setattr(config, "RERANKER", "bge-reranker-v2-m3")
     monkeypatch.setattr(config, "RERANK_MODE", "only")
+    monkeypatch.setattr(config, "RERANK_SKIP_WHEN_BUSY", True)   # the CPU setting; docker-compose.gpu.yml turns it off
     monkeypatch.setattr(rerank, "_model", FakeModel())
     hits = [{"documentId": "it", "text": "مراقبة السيرفرات يوميا."},
             {"documentId": "drp", "text": "خطة التعافي من الكوارث."}]

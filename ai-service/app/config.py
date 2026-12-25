@@ -22,6 +22,24 @@ RERANK_TOKENS = int(os.getenv("RERANK_TOKENS", "256"))  # per (question, passage
 RERANK_SKIP_WHEN_BUSY = os.getenv("RERANK_SKIP_WHEN_BUSY", "1") == "1"
 
 
+# Small GPU (4 GB): bge-m3 and the reranker in half precision, about 1.1 GB each instead of 2.3 GB. Ignored on a CPU.
+GPU_HALF = os.getenv("GPU_HALF", "0") == "1"
+# Layers of the LLM that Ollama puts on the GPU: empty = Ollama decides, 0 = none (leaves the card to the search).
+LLM_NUM_GPU = os.getenv("LLM_NUM_GPU", "").strip()
+
+
+def model_kwargs() -> dict:
+    """Extra arguments for loading bge-m3 and the reranker."""
+    if GPU_HALF and device() == "cuda":
+        import torch
+        return {"torch_dtype": torch.float16}
+    return {}
+
+
+def llm_gpu_options() -> dict:
+    return {"num_gpu": int(LLM_NUM_GPU)} if LLM_NUM_GPU else {}
+
+
 def device() -> str:
     """"cuda" when the image has CUDA torch and the container sees a GPU (docker-compose.gpu.yml), else "cpu"."""
     try:

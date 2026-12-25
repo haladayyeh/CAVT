@@ -40,7 +40,8 @@ async def warm_up() -> None:
         return
     try:
         async with httpx.AsyncClient(base_url=config.OLLAMA_URL, timeout=120) as client:
-            await client.post("/api/generate", json={"model": config.LLM_MODEL or "qwen3.5:4b", "keep_alive": "30m"})
+            await client.post("/api/generate", json={"model": config.LLM_MODEL or "qwen3.5:4b", "keep_alive": "30m",
+                                                          "options": config.llm_gpu_options()})
         log.info("llm warm: model loaded")
     except Exception as error:      # Ollama not up yet: the first question will load it
         log.warning("llm warm-up skipped: %s", error)
@@ -60,7 +61,8 @@ async def _ollama(system: str, messages: list[dict]) -> str:
             "keep_alive": "30m",            # keep the model loaded between questions
             # temperature 0 + a fixed seed: the same question on the same sources gets the same answer, so a change
             # in the eval comes from a change in the code, not from chance
-            "options": {"temperature": 0, "seed": 42, "num_ctx": 4096, "num_predict": 250},
+            "options": {"temperature": 0, "seed": 42, "num_ctx": 4096, "num_predict": 250,
+                        **config.llm_gpu_options()},
         })
         r.raise_for_status()
         data = r.json()

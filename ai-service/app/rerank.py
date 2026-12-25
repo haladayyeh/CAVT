@@ -27,7 +27,7 @@ def _load():
     if _model is None:
         from sentence_transformers import CrossEncoder
         _model = CrossEncoder("BAAI/" + config.RERANKER, max_length=config.RERANK_TOKENS,
-                              device=config.device())
+                              device=config.device(), model_kwargs=config.model_kwargs())
         log.info("reranker loaded on %s", config.device())
     return _model
 

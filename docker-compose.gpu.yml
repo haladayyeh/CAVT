@@ -16,6 +16,9 @@ services:
       RERANK_TOP: "20"
       RERANK_SKIP_WHEN_BUSY: "0"
       LLM_MAX_BUSY: "4"
+      # Small GPU (4 GB): set both in .env (GPU_HALF=1, LLM_NUM_GPU=0). Empty = as before.
+      GPU_HALF: ${GPU_HALF:-0}
+      LLM_NUM_GPU: ${LLM_NUM_GPU:-}
     deploy:
       resources:
         reservations:

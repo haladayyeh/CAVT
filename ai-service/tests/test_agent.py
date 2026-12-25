@@ -530,3 +530,8 @@ def test_the_source_card_shows_the_sentence_closest_to_the_question():
                      "Program: Mechatronics | Credit hours: 78 | Fee per hour (JOD): 21"}
     assert agent._snippet(cover, "What is the fee per hour for Mechatronics?").startswith("Program: Mechatronics")
     assert not agent._snippet(cover, "").startswith("[")          # never the metadata line
+
+
+def test_a_sentence_denying_a_real_conflict_is_taken_out():
+    text = "Set to 12 months [2], but a later letter says 6 months [1]. These sources do not contradict on the core terms."
+    assert agent._drop_no_conflict(text) == "Set to 12 months [2], but a later letter says 6 months [1]."

@@ -315,3 +315,11 @@ def test_an_arabic_code_flipped_by_the_pdf_is_put_back():
     page = ("     الحالة        المبلغ (دينار)        رقم العهدة\n"
             "     ضمن المدة     250                  ع001-")
     assert pdf_tables(page)[0] == "رقم العهدة: ع-001 | المبلغ (دينار): 250 | الحالة: ضمن المدة"
+
+
+def test_a_letterhead_grid_with_a_blank_line_between_its_rows_is_read_as_a_grid():
+    from ingest.extract import pdf_tables
+    page = (" Ref         IN/2026/0020                      Date            2026-05-10\n\n"
+            " Sender      Partner X                         Type            Incoming letter\n\n\n"
+            "Subject: Partner X follow-up letter")
+    assert pdf_tables(page)[0].startswith("Ref: IN/2026/0020 | Date: 2026-05-10\nSender: Partner X | Type: Incoming letter")

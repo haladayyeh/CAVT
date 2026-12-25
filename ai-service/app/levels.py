@@ -240,10 +240,34 @@ def _is_title_line(sentence: str, title: str) -> bool:
     return t in normalize(sentence) and len(rest) < MIN_SENTENCE_WORDS
 
 
+# A letterhead or cover page read as a grid ("Sender: Partner X | Type: Incoming letter", "رقم الوثيقة: IT-D87 |
+# القسم: تقنية المعلومات"). It names the document, it never answers about its content: "What was agreed with Partner X?"
+# once got "Sender: Partner X | Type: Incoming letter" as the whole answer. The LLM still reads it (excerpts).
+_META_LABELS = {normalize(x) for x in (
+    "ref", "reference", "date", "sender", "recipient", "to", "from", "type", "party", "subject", "document no.",
+    "document no", "department", "version", "status", "owner", "classification", "level", "الرقم", "التاريخ",
+    "الجهة", "الجهة المرسلة", "الجهة المستلمة", "الجهة المرسل اليها", "الجهة المرسل إليها", "موجه الى", "موجّه إلى", "نوع الوثيقة", "رقم الوثيقة", "القسم", "الإصدار",
+    "الحالة", "المالك", "التصنيف", "المستوى", "الموضوع")}
+
+
+def _is_meta_line(sentence: str) -> bool:
+    cells = [c.strip() for c in normalize(sentence).split("|") if c.strip()]
+    labels = [c.split(":", 1)[0].strip() for c in cells if ":" in c]
+    if not cells or len(labels) != len(cells) or not all(label in _META_LABELS for label in labels):
+        return False
+    # one field alone is metadata only when its value is short ("التاريخ: 2026-05-10"), not a sentence after a label
+    return len(cells) > 1 or len(cells[0].split(":", 1)[1].split()) <= 4
+
+
 def candidate_sentences(hit: dict, skip: set[str]) -> list[str]:
     return [s for s in split_sentences(hit.get("text", ""))
             if len(s.split()) >= MIN_SENTENCE_WORDS and normalize(s) not in skip
             and not _SUBJECT_LINE.match(normalize(s)) and not _is_title_line(s, hit.get("title", ""))]
+
+
+def quotable_sentences(hit: dict, skip: set[str]) -> list[str]:
+    """The sentences that may be shown as the answer itself: no letterhead or cover-grid line."""
+    return [s for s in candidate_sentences(hit, skip) if not _is_meta_line(s)]
 
 
 def best_sentences(question: str, hits: list[dict], k: int = 2, skip: set[str] | None = None) -> list[dict]:
@@ -253,7 +277,7 @@ def best_sentences(question: str, hits: list[dict], k: int = 2, skip: set[str] |
     skip = boilerplate(hits) if skip is None else skip
     scored = []
     for i, h in enumerate(hits):
-        for s in candidate_sentences(h, skip):
+        for s in quotable_sentences(h, skip):
             if len(s.split()) <= MAX_QUOTE_WORDS:
                 scored.append({"coverage": _coverage(q, s), "sentence": s, "hit_index": i})
     scored.sort(key=lambda x: (x["coverage"], -x["hit_index"]), reverse=True)
@@ -341,6 +365,27 @@ def detect_reported_conflict(hits: list[dict]) -> list[int] | None:
                              and quantities(g.get("text") or "").get(unit, set()) & values]
                     return [i] + other[:1]
     return None
+
+
+def answer_shows_conflict(answer: str, cited: list[dict]) -> bool:
+    """The written answer gives two values of the same duration or amount, each from a different current document it
+    cites ("12 months starting April 1, 2026, but a later letter confirmed ... 6 months"): that is a conflict, whatever
+    the small LLM concludes about it (it once added "These sources do not contradict"). Works across languages: the
+    values are compared, not the words."""
+    shown = quantities(answer or "")
+    current = [h for h in cited if h.get("status") not in ("superseded", "draft")]
+    for unit in _FACT_UNITS:
+        values = shown.get(unit, set())
+        if len(values) < 2:
+            continue
+        holders = {}
+        for h in current:
+            for v in quantities(h.get("text") or "").get(unit, set()) & values:
+                holders.setdefault(v, set()).add(h["documentId"])
+        found = [docs for docs in holders.values()]
+        if len(holders) >= 2 and len(set().union(*found)) >= 2:
+            return True
+    return False
 
 
 _WANTS_EN = re.compile(r"(بالانجليزي|بالانجليزيه|بالانكليزي|انجليزي|انكليزي|\benglish\b)")

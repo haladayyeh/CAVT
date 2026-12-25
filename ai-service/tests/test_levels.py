@@ -305,3 +305,25 @@ def test_a_complete_question_stands_alone(question):
 def test_a_follow_up_does_not_stand_alone(question):
     from app import levels
     assert not levels.stands_alone(question)
+
+
+def test_a_letterhead_line_is_never_the_answer():
+    letter = {"documentId": "d11", "title": "Partner X follow-up letter", "status": "approved",
+              "text": "Ref: IN/2026/0020 | Date: 2026-05-10\nSender: Partner X | Type: Incoming letter\n"
+                      "Dear colleagues, further to our agreement, we confirm that our cooperation with Partner X runs "
+                      "for 6 months ending 2026-09-30, covering the training of 40 trainees."}
+    best = best_sentences("What was agreed with Partner X?", [letter], k=1)
+    assert "6 months" in best[0]["sentence"]
+    from app.levels import candidate_sentences
+    assert any("Sender" in s for s in candidate_sentences(letter, set()))   # the LLM still reads it
+
+
+def test_an_answer_with_two_durations_from_two_documents_is_a_conflict():
+    from app.levels import answer_shows_conflict
+    minutes = {"documentId": "d10", "status": "approved", "text": "القرار 1: مدة الاتفاقية 12 شهرا تبدأ من 2026-04-01."}
+    letter = {"documentId": "d11", "status": "approved", "text": "our cooperation runs for 6 months ending 2026-09-30."}
+    answer = ("The cooperation was set to 12 months starting April 1, 2026 [2], but a later letter says it runs for "
+              "6 months [1]. These sources do not contradict on the core terms.")
+    assert answer_shows_conflict(answer, [letter, minutes])
+    assert not answer_shows_conflict("The cooperation runs for 12 months [1].", [letter, minutes])
+    assert not answer_shows_conflict(answer, [letter])                       # one document: no conflict between two

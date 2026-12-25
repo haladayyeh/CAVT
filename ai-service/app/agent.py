@@ -77,20 +77,20 @@ def _t(key: str, ar: bool, **kw) -> str:
 SNIPPET_CHARS = 200
 
 
-def _snippet(h: dict, question: str) -> str:
+def _snippet(h: dict, question: str, skip: set[str] | None = None) -> str:
     """What the source card shows under the title: the passage's sentence closest to the question, not its first
     200 characters (they were the cover page: the metadata line, the letterhead, the document number)."""
     if question:
-        best = levels.best_sentences(question, [h], k=1, skip=set())
+        best = levels.best_sentences(question, [h], k=1, skip=skip or set())
         if best and best[0]["coverage"] > 0:
             return best[0]["sentence"][:SNIPPET_CHARS]
-    sentences = levels.candidate_sentences(h, set())
+    sentences = levels.quotable_sentences(h, skip or set())
     return (sentences[0] if sentences else levels._CHUNK_HEADER.sub("", h.get("text") or ""))[:SNIPPET_CHARS]
 
 
-def _cite(h: dict, question: str = "") -> Citation:
+def _cite(h: dict, question: str = "", skip: set[str] | None = None) -> Citation:
     return Citation(documentId=h["documentId"], title=h["title"], chunkId=h.get("chunkId"),
-                    page=h.get("page"), snippet=_snippet(h, question), status=h.get("status"))
+                    page=h.get("page"), snippet=_snippet(h, question, skip), status=h.get("status"))
 
 
 OLD = ("superseded", "draft")
@@ -167,6 +167,16 @@ def _conflict_note(conflict: list[int] | None, top: list[dict], hits: list[dict]
 # the answer gets the conflict flag, also when the rules (same numbers, a reported discrepancy) missed it, e.g. an
 # Arabic letter against English minutes. "No conflict" / "لا يوجد تعارض" does not count.
 _CONFLICT_WORDS = re.compile(r"تناقض|تعارض|متعارض|conflict|contradict", re.IGNORECASE)
+_SENTENCE = re.compile(r"[^.!؟?\n]*[.!؟?\n]?")
+
+
+def _drop_no_conflict(answer: str) -> str:
+    """When the sources do conflict, a sentence of the LLM saying they do not ("These sources do not contradict on the
+    core terms") is wrong: it is taken out. Nothing else of the answer changes."""
+    kept = [s for s in _SENTENCE.findall(answer) if not _NO_CONFLICT.search(s)]
+    return "".join(kept).strip() or answer
+
+
 _NO_CONFLICT = re.compile(r"(لا|ليس|دون|بدون|عدم|غير)\s+(يوجد\s+|هناك\s+|أي\s+|اي\s+)*(تناقض|تعارض)|"
                           r"\bno\s+(\w+\s+)?(conflict|contradiction)|\bnot?\s+(\w+\s+)?contradict", re.IGNORECASE)
 
@@ -586,12 +596,13 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: dict |
             used = [top[n - 1] for n in check["cited"] if 1 <= n <= len(top)] or top
             answer = _renumber(answer, check["cited"], len(top))
             flags = _flags(used)
-            if conflict or _says_conflict(answer):
+            if conflict or _says_conflict(answer) or levels.answer_shows_conflict(answer, used):
                 flags.add("conflict")
+                answer = _drop_no_conflict(answer)
             if not check["ok"]:
                 answer += "\n\n" + _t("unverified", ar)
                 flags.add("unverified_numbers")
-            response = ChatResponse(answer=answer, citations=[_cite(h, req.message) for h in used], flags=sorted(flags))
+            response = ChatResponse(answer=answer, citations=[_cite(h, req.message, skip) for h in used], flags=sorted(flags))
             if key:
                 _cache_put(key, response)
             return response
@@ -626,4 +637,4 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: dict |
     flags = _flags(used)
     if conflict:
         flags.add("conflict")
-    return ChatResponse(answer="\n".join(parts), citations=[_cite(h, req.message) for h in used], flags=sorted(flags))
+    return ChatResponse(answer="\n".join(parts), citations=[_cite(h, req.message, skip) for h in used], flags=sorted(flags))

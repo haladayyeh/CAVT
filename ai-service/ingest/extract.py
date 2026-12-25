@@ -260,12 +260,19 @@ def pdf_tables(text: str, header: list[str] | None = None) -> tuple[str, list[st
     lines, out, i = text.split("\n"), [], 0
     while i < len(lines):
         first = _cells(lines[i])
-        j = i + 1
+        j, rows = i + 1, [first]
         if _is_row(first):
-            while j < len(lines) and len(c := _cells(lines[j])) == len(first) and _is_row(c):
-                j += 1
-        if j - i >= 2:
-            table, header = _table_lines([_cells(line) for line in lines[i:j]], header)
+            while True:
+                k = j
+                while k < len(lines) and not lines[k].strip() and k - j < 1:   # one blank line between two rows
+                    k += 1                                                    # (a letterhead grid: Ref/Date, Sender/Type)
+                if k < len(lines) and len(c := _cells(lines[k])) == len(first) and _is_row(c):
+                    rows.append(c)
+                    j = k + 1
+                else:
+                    break
+        if len(rows) >= 2:
+            table, header = _table_lines(rows, header)
             out += table
         else:
             out.append(lines[i])

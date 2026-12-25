@@ -5,6 +5,7 @@
 # Run from D:\CAVT:   powershell -ExecutionPolicy Bypass -File scripts\test_c.ps1
 # Output on screen and in eval\c_log.txt (Claude reads that file).
 Set-Location (Join-Path $PSScriptRoot "..")
+. "$PSScriptRoot\gpu.ps1"     # the GPU when there is one: every docker compose below uses it
 $log = "eval\c_log.txt"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $env:PYTHONIOENCODING = "utf-8"

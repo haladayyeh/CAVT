@@ -119,7 +119,16 @@ answer when it is the third passage of the same manual.
 
 ### On a machine with a GPU (optional, not tested yet)
 
-Default: everything on the CPU (the measurements above). On a machine with an NVIDIA GPU:
+Default: everything on the CPU (the measurements above). The same start command works on both kinds of machine and
+picks the GPU only where there is an NVIDIA one (`nvidia-smi` answers), so a CPU machine is never affected:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1 -Build
+```
+
+`scripts\gpu.ps1` (also used by `scripts\test_c.ps1`) adds `docker-compose.gpu.yml` for every `docker compose` command
+of that window. If Docker cannot hand the GPU to a container, `start.ps1` starts on the CPU instead.
+`$env:CAVT_GPU = "0"` forces the CPU on a GPU machine (to compare). By hand, the same as the script:
 
 ```
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build

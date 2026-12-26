@@ -6,12 +6,12 @@ import { AiCore, STAGE } from '@/components/cavt/flow-parts'
 import { useReducedMotion } from '@/components/cavt/hooks'
 import { CavtMark } from '@/components/cavt/logo'
 import { Reveal } from '@/components/cavt/reveal'
-import { api, type Answer, type Session, type Turn } from '@/lib/cavt-api'
+import { api, type Answer, type Citation, type Session, type Turn } from '@/lib/cavt-api'
 import { clearChats, readChats, removeChat, saveChat, type Chat, type Exchange } from '@/lib/chats'
 import { cn } from '@/lib/utils'
 import { Chip, Drawer, errorText, formatTime, StatusChip, useTexts } from './ui'
 
-export function Ask({ session, onOpen, first }: { session: Session; onOpen: (id: string) => void; first?: string }) {
+export function Ask({ session, onOpen, first }: { session: Session; onOpen: (id: string, cite?: Citation) => void; first?: string }) {
   const { w, lang } = useTexts()
   const reduced = useReducedMotion()
   const [thread, setThread] = useState<Exchange[]>([])
@@ -218,7 +218,7 @@ const wordsOf = (line: string) => line.match(/(?:\[\d+(?:\s*[,،]\s*\d+)*\]|\S)+
 
 /* The welcome page's answer panel, with the real answer: it is written word by word, then come the warnings and the
    numbered sources. A press on the card shows everything at once. */
-function AnswerCard({ answer, onOpen, old, at, ms, onAgain }: { answer: Answer; onOpen: (id: string) => void; old?: boolean; at?: string; ms?: number; onAgain?: () => void }) {
+function AnswerCard({ answer, onOpen, old, at, ms, onAgain }: { answer: Answer; onOpen: (id: string, cite?: Citation) => void; old?: boolean; at?: string; ms?: number; onAgain?: () => void }) {
   const { w, lang } = useTexts()
   const lines = answer.answer.split('\n').filter((l) => l.trim())
   const words = lines.map(wordsOf)
@@ -256,7 +256,7 @@ function AnswerCard({ answer, onOpen, old, at, ms, onAgain }: { answer: Answer; 
                   const n = Number(part.match(/^\[(\d+)\]$/)?.[1])
                   const source = n ? answer.citations[n - 1] : undefined
                   return source ? (
-                    <button key={p} type="button" onClick={() => onOpen(source.documentId)} aria-label={`${w.ask.source} ${n}: ${source.title}`}
+                    <button key={p} type="button" onClick={() => onOpen(source.documentId, source)} aria-label={`${w.ask.source} ${n}: ${source.title}`}
                       className="mx-0.5 inline-grid h-5 min-w-5 place-items-center rounded-md bg-blush px-1 align-[0.1em] text-xs font-semibold text-burgundy transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-primary">{n}</button>
                   ) : part
                 })}{' '}
@@ -274,7 +274,7 @@ function AnswerCard({ answer, onOpen, old, at, ms, onAgain }: { answer: Answer; 
         <ul className="answer-word mt-6 flex flex-col gap-2 border-t border-border pt-5" style={appear(after)}>
           {answer.citations.map((c, i) => (
             <li key={c.documentId + i}>
-              <button type="button" onClick={() => onOpen(c.documentId)} className="group flex w-full items-start gap-3 rounded-lg border border-primary/20 bg-blush/50 px-3.5 py-2.5 text-start transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
+              <button type="button" onClick={() => onOpen(c.documentId, c)} className="group flex w-full items-start gap-3 rounded-lg border border-primary/20 bg-blush/50 px-3.5 py-2.5 text-start transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
                 <span className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-burgundy tabular-nums"><Quote className="size-3" aria-hidden="true" />[{i + 1}]</span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground"><bdi>{c.title}</bdi>{c.status && c.status !== 'approved' && <StatusChip status={c.status} />}</span>

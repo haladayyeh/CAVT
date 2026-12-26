@@ -1,9 +1,9 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Reveal } from '@/components/cavt/reveal'
-import { api, type Doc, type Session } from '@/lib/cavt-api'
+import { api, type Citation, type Doc, type Session } from '@/lib/cavt-api'
 import { cn } from '@/lib/utils'
 import { Button, Drawer, Facts, Heading, inputClass, LevelChip, Note, PageTitle, Path, StatusChip, useLoad, useTexts } from './ui'
 
@@ -72,10 +72,34 @@ export function Documents({ session, onOpen }: { session: Session; onOpen: (id: 
   )
 }
 
-export function DocumentDrawer({ session, id, onClose, onOpen }: { session: Session; id: string; onClose: () => void; onOpen: (id: string) => void }) {
+/* Where the answer's sentence sits in a passage, so it can be marked. The snippet may be cut or have its letterhead
+   removed, so it is looked for whole, then by its first words. */
+function findQuote(text: string, quote?: string): [number, number] | null {
+  const q = quote?.replace(/[\s.…]+$/, '').trim()
+  if (!q) return null
+  for (const part of [q, q.slice(0, 60), q.slice(0, 30)]) {
+    const at = part.length >= 12 ? text.indexOf(part) : -1
+    if (at >= 0) return [at, at + part.length]
+  }
+  return null
+}
+
+function marked(text: string, quote?: string): ReactNode {
+  const at = findQuote(text, quote)
+  if (!at) return text
+  return <>{text.slice(0, at[0])}<mark className="rounded-sm bg-primary/15 px-0.5 text-foreground">{text.slice(at[0], at[1])}</mark>{text.slice(at[1])}</>
+}
+
+export function DocumentDrawer({ session, id, cite, onClose, onOpen }: { session: Session; id: string; cite?: Citation; onClose: () => void; onOpen: (id: string) => void }) {
   const { w } = useTexts()
   const { data, error } = useLoad(() => api.document(session, id), id)
   const d = data?.document
+  // the cited passage: by its id, else the passage that holds the quoted sentence
+  const citedId = data && cite ? (data.chunks.find((c) => c.id === cite.chunkId) ?? data.chunks.find((c) => findQuote(c.text, cite.snippet)))?.id : undefined
+  const cited = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (citedId !== undefined) cited.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [citedId])
   return (
     <Drawer title={d?.title ?? (error || w.loading)} onClose={onClose}>
       {d && (
@@ -99,9 +123,18 @@ export function DocumentDrawer({ session, id, onClose, onOpen }: { session: Sess
               </ul>
             </section>
           )}
+          {cite?.snippet && (
+            <section>
+              <Heading>{w.docs.cited}</Heading>
+              <blockquote dir="auto" className="mt-3 rounded-lg border-s-4 border-primary bg-blush/60 px-4 py-3 text-[15px] leading-relaxed text-foreground">{cite.snippet}</blockquote>
+              {cite.page ? <p className="mt-2 text-xs text-muted-foreground tabular-nums">{w.docs.page.replace('{n}', String(cite.page))}</p> : null}
+            </section>
+          )}
           <section>
             <Heading>{w.docs.text}</Heading>
-            {data.chunks.length ? data.chunks.map((c) => <p key={c.id} dir="auto" className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-foreground/85">{c.text}</p>) : <Note>{w.docs.noText}</Note>}
+            {data.chunks.length ? data.chunks.map((c) => c.id === citedId ? (
+              <p key={c.id} ref={cited} dir="auto" className="mt-3 rounded-lg bg-blush/60 px-3 py-2 text-[15px] leading-relaxed whitespace-pre-line text-foreground ring-1 ring-primary/30">{marked(c.text, cite?.snippet)}</p>
+            ) : <p key={c.id} dir="auto" className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-foreground/85">{c.text}</p>) : <Note>{w.docs.noText}</Note>}
           </section>
         </div>
       )}

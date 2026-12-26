@@ -7,7 +7,7 @@ import { useLang } from '@/components/cavt/hooks'
 import type { Lang } from '@/components/cavt/i18n'
 import { CavtLogo } from '@/components/cavt/logo'
 import { ThemeToggle } from '@/components/cavt/theme-toggle'
-import { api, setExpiredHandler, type Role, type Session } from '@/lib/cavt-api'
+import { api, setExpiredHandler, type Citation, type Role, type Session } from '@/lib/cavt-api'
 import { leaving, setSession, useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
 import { AddFile } from './add-file'
@@ -58,7 +58,9 @@ function Shell({ session }: { session: Session }) {
   const { w } = useTexts()
   const pages = PAGES[session.role] ?? PAGES.student
   const [page, setPage] = useState<Page>(pages[0])
-  const [open, setOpen] = useState<string | null>(null)
+  // the open document; from an answer's source, also that source, so the drawer shows the cited passage
+  const [open, setOpenDoc] = useState<{ id: string; cite?: Citation } | null>(null)
+  const setOpen = (id: string, cite?: Citation) => setOpenDoc({ id, cite })
   const [first, setFirst] = useState<string>()
 
   const go = (next: Page) => {
@@ -125,7 +127,7 @@ function Shell({ session }: { session: Session }) {
         {page === 'users' && <Users session={session} />}
         {page === 'audit' && <Audit session={session} />}
       </main>
-      {open && <DocumentDrawer session={session} id={open} onOpen={setOpen} onClose={() => setOpen(null)} />}
+      {open && <DocumentDrawer key={open.id + (open.cite?.chunkId ?? '')} session={session} id={open.id} cite={open.cite} onOpen={setOpen} onClose={() => setOpenDoc(null)} />}
     </div>
   )
 }

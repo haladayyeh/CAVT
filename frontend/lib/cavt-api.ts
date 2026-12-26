@@ -24,7 +24,7 @@ export type DocDetail = {
 }
 export type KeyCount = { key: string; count: number }
 export type Facets = { sources: KeyCount[]; departments: KeyCount[]; statuses: KeyCount[]; levels: { key: number | null; count: number }[] }
-export type Citation = { documentId: string; title: string; page?: number; snippet?: string; status?: string }
+export type Citation = { documentId: string; title: string; chunkId?: number; page?: number; snippet?: string; status?: string }
 export type Answer = { answer: string; citations: Citation[]; flags: string[] }
 export type Turn = { role: 'user' | 'assistant'; content: string }
 export type Followup = { document: Doc; certainty: string; overdue: boolean; daysLeft?: number }

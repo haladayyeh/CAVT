@@ -11,7 +11,7 @@ the UI only decides which pages to show.
 | API calls and types | `lib/cavt-api.ts` |
 | Session (in `sessionStorage`, gone when the tab closes) | `lib/session.ts` |
 | Saved chats | `lib/chats.ts` |
-| Sample mode when the API is not running | `lib/demo.ts` |
+| Sample mode, development only (`pnpm dev` with no API running) | `lib/demo.ts` |
 | Texts, Arabic and English | `components/cavt/i18n.ts`, `components/workspace/i18n.ts` |
 | Colours, fonts, dark mode | `app/globals.css` |
 
@@ -42,12 +42,12 @@ What each person can **open** is decided by the API (`AccessPolicy`), not by the
 | Page | What it does |
 |---|---|
 | **Ask** | Chat. While the answer is prepared it shows the steps (permissions → search → reading → checking evidence) and a seconds counter. The answer appears word by word, then the numbered sources, the alerts and the response time. Suggested questions change with the role. The last five chats are kept. |
-| **Add a file** | Upload Word, PDF or text (up to 10 MB). CAVT suggests the folder, department, owner, classification and tags. Nothing is filed: it goes to a reviewer. "My files" shows the review status. |
+| **Add a file** | Upload Word, PDF or text (up to 10 MB). CAVT suggests the folder, department, owner, classification and tags. Nothing is filed: it goes to a reviewer. "My files" shows the review status. A scanned PDF uploaded here is not read with OCR yet: it is marked as needing OCR and the suggestion relies on its title. |
 | **Approvals** | Files waiting for review, with the suggestion. Approve, reject, or change the folder, with a note. The original file never changes. |
 | **Overview** | Counts (documents you can open, letters to follow up, files waiting for you), by department and status, latest documents, recent activity. |
 | **Documents** | Every document you may open, and nothing else. Search by title, reference or sender; versions; the text. |
 | **Agreements** | Letters and minutes with each partner, oldest first, with "Ask what was agreed". |
-| **Follow-ups** | Incoming letters with no recorded reply, with due dates and "overdue". |
+| **Follow-ups** | Incoming letters with no recorded reply, and letters we sent that still wait for an answer; due dates, "overdue", and "uncertain" when the data cannot tell. |
 | **Users** (admin) | Add or edit users, their role and department; whether the AI service is running. |
 | **Audit log** (admin) | Every sign-in, question and decision; median and 95% answer times; active users. |
 
@@ -86,7 +86,7 @@ Classification levels: Public, Internal, Confidential, Restricted (عام، دا
 - **Fonts:** Plus Jakarta Sans for Latin and IBM Plex Sans Arabic for Arabic, through `next/font`. They are downloaded at build time and served by our own nginx, so the browser makes no request outside the machine.
 - **Languages:** Arabic (right to left) and English, switched at the top; every text is in both.
 - **Dark mode:** a toggle; the choice is saved and applied before the first paint, so there is no white flash.
-- **Sample mode:** if the API is not reachable, the pages show sample data and fixed example answers, with a clear "Sample data" banner. No AI model runs in this mode.
+- **Sample mode (development only):** with `pnpm dev` and no API running, the pages show sample data and fixed example answers, with a clear "Sample data" banner. No AI model runs in this mode. The Docker build (port 8081) has no sample data: it talks only to the real API.
 
 ## Screens
 

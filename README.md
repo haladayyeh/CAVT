@@ -129,6 +129,7 @@ python loadtest/run.py --users sara,ahmad,laith,hala,omar,dima,rana,noor --durat
 | `eval/`, `tests/security/`, `loadtest/` | Question sets and results, permission check, load test | all |
 | `CAVT_Dummy_Dataset/`, `CAVT_Hard_Set/` | Synthetic source documents | |
 | `data/` | The two sets converted for loading (`documents.jsonl`) | |
+| `app/` | A small SQLite copy of the index, used only to measure reading and OCR quality (`eval/measure_reading.py`) | Rabaa |
 
 The `_answer_key/` folders are read only by the tests. They are never loaded into the system, never mounted into the
 AI container, and the loader refuses any path that contains `answer_key`.
@@ -139,7 +140,7 @@ AI container, and the loader refuses any path that contains `answer_key`.
 |---|---|
 | [`docs/architecture.md`](docs/architecture.md) | How a question flows, the security model, the AI service inside |
 | [`docs/test-results.md`](docs/test-results.md) | Test results, including restricted, contradictory and scanned documents |
-| [`docs/capacity-cost.md`](docs/capacity-cost.md) | Models, hardware, measured speed, limits |
+| [`docs/capacity-cost.md`](docs/capacity-cost.md) | Models, hardware, measured speed, storage growth, monthly cost (electricity only), limits |
 | [`docs/roadmap.md`](docs/roadmap.md) | The next 6 months |
 | [`docs/demo-script.md`](docs/demo-script.md) | The live demo, step by step |
 | [`docs/ai-team.md`](docs/ai-team.md) | AI design decisions and what we measured before each one |

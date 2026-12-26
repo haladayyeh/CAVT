@@ -1,6 +1,6 @@
 # AI team (حلا + ربا)
 
-Scope: `ai-service/` and `eval/`, plus `data/convert_cavt.py`. Backend, frontend, `db/` and docker are Akram's: we do not change them; we send him questions instead (end of this file).
+Scope: `ai-service/` and `eval/`, plus `data/convert_cavt.py`. The backend, `db/` and Docker are Akram's; the frontend (`frontend/`) is Hala's.
 
 ## 1. Local, no cloud AI
 
@@ -43,7 +43,7 @@ Files (`ai-service/app/`):
 - `dialect.py` + `dialect.json` Jordanian dialect → MSA words added to the keyword query (`قديش` → `كم`). The embedding uses the original question.
 - `levels.py` chooses the level, finds the best sentence (rapidfuzz, tolerant to typos), detects conflicts (two current documents giving different numbers).
 - `grounding.py` checks an LLM answer: every `[n]` must exist and every number must appear in the sources.
-- `llm.py` Ollama call (`think: false`, temperature 0.1, `keep_alive` 30 min so the model stays loaded).
+- `llm.py` Ollama call (`think: false`, temperature 0 with a fixed seed, `keep_alive` 30 min so the model stays loaded).
 - `agent.py` the flow above.
 
 ### Relevance gate (no random answers)
@@ -54,7 +54,7 @@ Every search returns *something* the user may read. The gate is only a cheap pre
 |---|---|
 | < 0.25 of the question's words **and** meaning similarity < 0.35 | uniform "no evidence" answer at once (same text whether the document is missing or forbidden) |
 | ≥ 0.5 of the words in one sentence | that exact sentence (level 1, no LLM) |
-| anything in between | the LLM reads the top 3 passages and answers, or replies NO_EVIDENCE, which becomes the same uniform answer; without an LLM, the list of closest documents |
+| anything in between | the LLM reads up to 5 passages (the top 3, plus 2 found by meaning alone) and answers, or replies NO_EVIDENCE, which becomes the same uniform answer; without an LLM, the list of closest documents |
 
 Why the LLM decides: words and meaning alone cannot tell "related" from "answers it". Measured with
 `ai-service/tools/calibrate.py`: a question that has an answer scored similarity 0.303, a forbidden one 0.308.
@@ -65,7 +65,7 @@ Cost: more questions use the LLM (~20 to 30 s on CPU), hence the streaming reque
 
 Sentences repeated in two or more documents of the results (letterhead, "synthetic data" notice, signatures)
 are never quoted. Flags (`superseded_source`, ...) describe the **cited** sources only.
-The LLM gets the 3 best passages, each cut to its most relevant sentences (≤ 600 characters), at most 300 tokens out,
+The LLM gets up to 5 passages (the 3 best by search, plus 2 found by meaning alone), each cut to its most relevant sentences (≤ 450 characters), at most 250 tokens out,
 and a 60 s timeout (below the API's 90 s) so a slow model falls back to level 1 instead of an error.
 
 ### Flags added by the AI service
@@ -97,11 +97,13 @@ embedding per result on CPU.
 
 Latest full results (26 Dec 2026, with the Q34 fix): **dummy 31/31, hard 33/34, 0 leaks** (64/65), check_access 1064/1064 and 1160/1160. Details and the miss: `docs/test-results.md`.
 
-Earlier: `eval/questions_cavt.jsonl` (real users): 29/31, 0 leaks.
+Earlier runs, kept for the record (older code):
 
-Held-out set (`CAVT_Hard_Set`: 145 other documents, long manuals, 3 new questions; final code, 2026-12-20): **27/34, 0 leaks**, the 3 new questions all pass; check_access 1160/1160. Misses: the answer document is crowded out by long manuals (Q07, Q09, Q12, Q15), a correct answer from another document than the key expects (Q06), and the conflict flag missing on Q02/Q03 (answers right).
+- `eval/questions_cavt.jsonl` (real users): 29/31, 0 leaks.
 
-Several users at once (`loadtest/run.py`, laptop CPU, no GPU, final settings, reranker off): 3 users for 120 s -> 31 answers, 0 errors, p50 3.1 s, p95 64 s; 8 users -> 109 answers, 0 errors, p50 5.1 s, p95 25 s, max 68 s. Under load the written answers are shared (cache) and limited (LLM_MAX_BUSY); the others get the exact quote at once. (With the light reranker on: 8 users -> 1 error of 69, p95 67 s.)
+- Held-out set (`CAVT_Hard_Set`: 145 other documents, long manuals, 3 new questions; code of 2026-12-20): **27/34, 0 leaks**, the 3 new questions all pass; check_access 1160/1160. Misses: the answer document is crowded out by long manuals (Q07, Q09, Q12, Q15), a correct answer from another document than the key expects (Q06), and the conflict flag missing on Q02/Q03 (answers right).
+
+- Several users at once (`loadtest/run.py`, laptop CPU, no GPU, code of 2026-12-20, reranker off): 3 users for 120 s -> 31 answers, 0 errors, p50 3.1 s, p95 64 s; 8 users -> 109 answers, 0 errors, p50 5.1 s, p95 25 s, max 68 s. Under load the written answers are shared (cache) and limited (LLM_MAX_BUSY); the others get the exact quote at once. (With the light reranker on: 8 users -> 1 error of 69, p95 67 s.)
 
 Reranker (second stage, `app/rerank.py`, BAAI/bge-reranker-v2-m3), measured with `tools/retrieval_probe.py` on the
 real users (27 questions with an expected document; "first 3" = what the LLM reads):
@@ -116,10 +118,10 @@ real users (27 questions with an expected document; "first 3" = what the LLM rea
 
 Full eval with the reranker: 30/31 (Q12 fixed). Not adopted on CPU: 18 s per question (median, 20 passages, up to 44 s),
 median answer 30 s, and the load test (3 and 8 users) ended with every request over the API's 90 s limit (504).
-Then a light use (only the search's first 8, 256-token passages, skipped while the machine is busy): still 26/27 in the first 3, but +12 s per question (median) and eval 29/31, the same as without it. Off by default (`RERANKER=none`); worth turning on with a GPU. The per-document cap was rejected: it can push out the
+Then a light use (only the search's first 8, 256-token passages, skipped while the machine is busy): still 26/27 in the first 3, but +12 s per question (median) and eval 29/31, the same as without it. Off on a CPU (`RERANKER=none`); `docker-compose.gpu.yml` turns it on with a GPU. The per-document cap was rejected: it can push out the
 answer when it is the third passage of the same manual.
 
-### On a machine with a GPU (optional; results in `docs/test-results.md` once run)
+### On a machine with a GPU (optional; results: `docs/test-results.md`, "On GPU machines")
 
 Default: everything on the CPU (the measurements above). The same start command works on both kinds of machine and
 picks the GPU only where there is an NVIDIA one (`nvidia-smi` answers), so a CPU machine is never affected:
@@ -139,7 +141,8 @@ docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
 `docker-compose.gpu.yml` only adds to the normal file: CUDA torch and the reranker in the AI image (`GPU=1`, first build
 longer), the GPU given to the AI container, the reranker on (all 20 results, never skipped), 4 answers written at once.
 Ollama on the host uses the GPU by itself. Check: `docker compose logs ai | findstr "reranker loaded"` must say `cuda`.
-GPU memory: the LLM (~3-4 GB) and the reranker (~1-2 GB) share it, so 6 GB or more. Measure again on that machine.
+GPU memory: the LLM (~3-4 GB) and the reranker (~1-2 GB) share it, so 6 GB or more. On a 4 GB card set `GPU_HALF=1` and
+`LLM_NUM_GPU=0` in `.env`: the search models in half precision on the GPU, the LLM on the CPU (measured on an RTX 3050 4 GB, peak 2.9 GB).
 
 ## 3. Who does what
 
@@ -156,7 +159,7 @@ GPU memory: the LLM (~3-4 GB) and the reranker (~1-2 GB) share it, so 6 GB or mo
 - `data/convert_cavt.py` (our dataset → `documents.jsonl`).
 - `eval/run_eval.py` + question sets; measure speed per level.
 
-Both: review each other's pull requests; run `pytest` and `run_eval.py` before every merge.
+Both: run `pytest` and `run_eval.py` before every push to `main`.
 
 ## 4. Our dataset in this system
 
@@ -166,17 +169,12 @@ python data/convert_cavt.py CAVT_Hard_Set      data/cavt_hard  --questions eval/
 ```
 
 IDs are stable UUIDs (uuid5 of `D01`…), `id_map.csv` maps them back. `_answer_key/` is never ingested.
-Word files are listed but are only readable after DOCX support lands in `ingest.py`.
+Word files are read by `ingest/extract.py` (python-docx).
 
-Interim permission mapping (the API has no manager / student level yet):
-
-| Our level | Here |
-|---|---|
-| 0 public | `public` |
-| 1 internal | `internal`, all staff roles (draft: department role only) |
-| 2 confidential | `restricted`, department role (`procurement` / `hr` / `training`) |
-| 3 restricted (manager) | `restricted`, admin only (strictest until a manager level exists) |
-| not classified yet | `internal`, admin only |
+Access is decided by the API (`backend/Cavt.Api/Security/AccessPolicy.cs`) from `classification_level` and `department`:
+0 public: everyone, students included · 1 internal: all staff · 2 confidential: the owning department · 3 restricted:
+the manager of the owning department · draft: the owning department only · not classified yet: the admin only.
+The admin sees everything.
 
 ## 5. Tests
 
@@ -187,10 +185,8 @@ python eval/run_eval.py eval/questions_cavt.jsonl
 
 `run_eval.py` exits with code 2 if any forbidden document is cited (a leak). Results go to `eval/results.csv`.
 
-## 6. Open questions for the backend (Akram)
+## 6. Questions we sent the backend
 
-1. Roles: organizers mention admin / manager / employee (maybe students). Can we add a manager flag (e.g. `is_manager` on users) so level-3 documents go to the department manager, and a `student` role that sees `public` only?
-2. `internal` today = only `allowed_roles`. Is that intended, or should `internal` mean "every logged-in staff member"?
-3. `ar_normalize()` in SQL: can it match `app/normalize.py` (hamza, ء, وو, digits)? Otherwise keyword search and the AI normalize differently.
-4. Follow-ups endpoint returns incoming letters only; outgoing requests waiting for an answer are missed.
-5. Minutes / circulars have no `direction`: fine as null?
+Answered in the API while building: a manager and a student role (level 3 for the department's manager, level 0
+for students), `internal` means every staff member, and the follow-ups include our own letters still waiting for an
+answer (`Services/DocumentIndex.cs`). See `docs/architecture.md`.

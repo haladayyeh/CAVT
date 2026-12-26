@@ -25,7 +25,7 @@ permissions → search → reading → checking evidence.
 
 - The student sees **only** the Ask page.
 - Ask: **«قديش مسموحلي اغيب؟»**
-- See: the answer in Arabic, with sources from the Arabic **and** the English student handbook.
+- See: the exact sentence from the student handbook (85% attendance, more than 15% absence bars the exam), with its source.
 - Ask: **«بدي اعرف قديش راتب مدير المشتريات»**
 - See: "No document you can open supports an answer." Say: *"The same answer whether the document doesn't exist or is forbidden. The student can't even tell it exists."*
 
@@ -61,7 +61,7 @@ permissions → search → reading → checking evidence.
 
 ## 8. Follow-ups, agreements, audit (1 min) — `adm-dima`
 
-- **Follow-ups:** incoming letters with no reply, overdue ones marked.
+- **Follow-ups:** letters waiting for a reply (incoming ones not answered, and ours still waiting for an answer), overdue ones marked.
 - **Agreements:** a partner's letters and minutes in order.
 - **Audit log:** Rana's upload, Dima's approval, the questions just asked, and the answer times.
 
@@ -86,5 +86,5 @@ permissions → search → reading → checking evidence.
 | Problem | Do |
 |---|---|
 | An answer takes too long | it stops at 80 s and gives the best exact quote; keep talking about the steps on screen |
-| The API is down | the page shows "Sample data". Say so clearly, and switch to the backup video for the AI part |
+| The API is down | sign-in fails (the Docker build has no sample data): run `scripts\start.ps1` again, or switch to the backup video |
 | The laptop freezes | backup video |

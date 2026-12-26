@@ -3,7 +3,7 @@
 What we ran, on what, and what came out. Every number here can be rerun with the commands at the end.
 
 **Machine for these runs:** a laptop, CPU only (no GPU), the local model `qwen3.5:4b` on Ollama, bge-m3 embeddings, reranker off.
-GPU results: see the section "On a GPU machine" (to be filled after that run).
+GPU results: see "On GPU machines" below.
 
 **Two question sets:**
 
@@ -88,8 +88,9 @@ Old versions: an answer from a document that has a newer version gets `supersede
 |---|---|
 | Word files and text PDFs | 100% of the numbers read correctly |
 | Tables | 252 / 252 rows read |
-| Worst scans, words read correctly | D119: 34% → 62%, D14: 35% → 55%, D125: 20% (still poor) |
+| Worst scans, share of the words read correctly | D119: 17% → 62%, D14: 11% → 55%, D125: 6% → 20% (still poor) |
 
+The result depends on the Tesseract version: the same code on another machine read D119 47%, D14 61%, D125 51%.
 A passage read with low OCR confidence gets the `low_ocr_confidence` flag, so the user knows to check the original.
 Details: `docs/reading_ocr_report.md`.
 

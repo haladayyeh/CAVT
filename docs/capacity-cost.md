@@ -63,6 +63,18 @@ The same start command uses the GPU by itself when the machine has an NVIDIA one
 
 A passage stores its text, its page, its OCR confidence and one vector of 1,024 numbers.
 
+**Growth** (estimated from the measured 22 MB for 145 documents and 898 passages): about 25 KB per passage, about
+150 KB per document with its indexes.
+
+| Documents | Database (estimate) |
+|---|---|
+| 1,000 | about 150 MB |
+| 10,000 | about 1.5 GB |
+| 100,000 | about 15 GB |
+
+Files uploaded in the UI add their own size (10 MB at most each). The models do not grow. A backup (`pg_dump -Fc`)
+is smaller than the database, because the indexes are rebuilt on restore.
+
 ## Sizing
 
 | Size | Machine | What to expect |
@@ -86,14 +98,32 @@ Not automated yet: a nightly job is in the roadmap.
 
 ## Monthly cost
 
-There is no per-question cost: no paid API, every model is free and runs locally.
+**The only running cost is electricity.** Nothing is bought or rented: the models are free, open-source and
+downloaded once; there is no paid API, no per-question fee, no subscription and no licence fee.
 
-| Option | Monthly | Notes |
+| Item | Monthly | Why |
 |---|---|---|
-| On CAVT's own machine (recommended) | power and upkeep only | the documents never leave CAVT; one PC with an NVIDIA GPU of 8 GB or more |
-| Rented GPU server, e.g. Hetzner GEX44 (RTX 4000 Ada, 20 GB) | €232.30 + IPv4, excl. VAT, plus a one-time setup fee | in Germany: the documents leave the country, which CAVT may not allow |
+| Language model (`qwen3.5:4b`) | 0 JOD | open model (Apache 2.0), downloaded once, runs on the machine |
+| Embeddings and reranker (bge-m3, bge-reranker-v2-m3) | 0 JOD | open models (MIT, Apache 2.0), downloaded once |
+| AI API / cloud service | 0 JOD | none used: no document text leaves the machine |
+| OCR (Tesseract) | 0 JOD | open source (Apache 2.0) |
+| Software (PostgreSQL, pgvector, .NET, Python, Next.js, nginx, Docker Engine, Ollama) | 0 JOD | open source, no licence fee (on a Linux server Docker Engine is free; Docker Desktop on Windows is free for education and small organisations) |
+| Hosting | 0 JOD | on a machine CAVT already has |
+| **Electricity** | **about 5 to 13 JOD** | the only cost (estimate below) |
 
-Price from [Hetzner's price list after its June 2026 adjustment](https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/).
+Electricity estimate: a PC or small server running all day at about 150 W on average uses about 108 kWh a month
+(0.15 kW × 24 h × 30 days); at the business tariff of about 0.120 JOD per kWh that is **about 13 JOD a month**.
+A laptop at about 60 W: about 43 kWh, **about 5 JOD a month**. These wattages are our assumption (not measured);
+the tariff is from [GlobalPetrolPrices, Jordan](https://www.globalpetrolprices.com/Jordan/electricity_prices/)
+(source: EMRC). Usage does not change the cost much: there is no fee per question.
+
+Not a monthly cost: if CAVT wants written answers in seconds, a PC with an NVIDIA GPU of 8 GB or more is a one-time
+purchase. The pilot runs without it (measured on a laptop CPU).
+
+For comparison only (not recommended): a rented GPU server, e.g. Hetzner GEX44 (RTX 4000 Ada, 20 GB), costs
+€232.30 a month + IPv4, excl. VAT, plus a one-time setup fee
+([Hetzner's price list after its June 2026 adjustment](https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/)).
+It is in Germany: the documents would leave the country, which CAVT may not allow.
 
 ## Limits
 
@@ -104,3 +134,5 @@ Price from [Hetzner's price list after its June 2026 adjustment](https://docs.he
 - Under 8 users at once on the laptop CPU, 1 of 107 questions got "AI service unavailable" (502) after 3 s; the user can ask again.
 - One machine, no failover. The list of demo users is open without sign-in (for the demo); it goes away with SSO.
 - The site is used from the machine that runs it (the API listens on this machine only).
+- A scanned PDF uploaded in the UI is not read with OCR yet: it is marked as needing OCR, and the filing suggestion
+  relies on its title (lower confidence). Scans loaded with the documents (`ingest`) are read with OCR.

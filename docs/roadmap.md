@@ -29,4 +29,3 @@ goes to a cloud AI.
 | 4-5 | Monitoring: response times, errors and disk space, with an alert to IT | problems are seen before users report them |
 | 6 | Audit log export for the quality office; a review of permissions with each department | the access rules stay right as people change roles |
 
-⏳ Akram: check the infrastructure months against what the backend needs.

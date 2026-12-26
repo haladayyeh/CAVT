@@ -35,7 +35,7 @@ flowchart TD
 
 1. The user asks in the UI. The UI sends it to `POST /api/chat` with the user's JWT.
 2. The API forwards the question **and the user's JWT** to the AI service (`POST /chat`).
-3. The agent decides what it needs and calls the API's tools (`/internal/search`, `/versions`, `/followups`, `/actions`), passing the same JWT.
+3. The agent decides what it needs and calls the API's read tools (`/internal/search`, `/internal/documents/{id}/versions`, `/internal/followups`), passing the same JWT.
 4. The API runs the search **with the permission filter inside the SQL**. Restricted chunks never leave the database.
 5. The agent writes an answer from those chunks only, with citations and flags (no evidence, conflict, low OCR quality, superseded).
 6. The API checks the citations again (defense in depth), writes the audit log, and returns the answer with its response time.
@@ -46,7 +46,7 @@ flowchart TD
 |---|---|
 | No restricted titles/snippets/content for unauthorized users | `AccessPolicy` in SQL (search) and LINQ (documents, versions, follow-ups). Restricted docs return 404, so even their existence is hidden. |
 | No fabrication | Agent prompt: answer only from sources, else `no_evidence`. Checked by the eval set. |
-| No autonomous changes | Agent can only call `POST /internal/actions`, which creates a *pending* action. No endpoint modifies source documents. |
+| No autonomous changes | The AI service only reads (search, versions, follow-ups); it makes no write call. A filing suggestion is created by the API when a person uploads a file, as a *pending* action. No endpoint modifies source documents. |
 | Explicit review | `POST /api/actions/{id}/approve|reject`, reviewer roles only, with override. |
 | Auditability | Every login, chat, agent search, document open and review is written to `audit_log`. |
 | AI service is not public | Not exposed in Docker. `/internal/*` requires `X-Internal-Key` **and** the user's JWT. |
@@ -57,10 +57,10 @@ flowchart TD
 |---|---|---|
 | `backend/Cavt.Api` | ASP.NET Core 10 API: auth, ACL, search, approvals, audit | Akram |
 | `frontend` | Next.js UI (static export, served by nginx) | Hala |
-| `db/init.sql` | Shared schema + Arabic normalization | Shared (changes need both sides to agree) |
-| `ai-service/app` | FastAPI: agent, LLM wrapper, embeddings | AI team |
-| `ai-service/ingest` | PDF/OCR/chunking/embedding loader | AI team |
-| `data/sample` | Synthetic sample data | AI team + QA |
+| `db/init.sql` | Schema + Arabic normalization in SQL | Akram |
+| `ai-service/app` | FastAPI: agent, answer levels, LLM wrapper, embeddings | Hala |
+| `ai-service/ingest` | Word/PDF/OCR/chunking/embedding loader | Rabaa |
+| `data/` | The two sets converted for loading (`data/convert_cavt.py`) | Hala |
 | `eval`, `loadtest` | Judged tests T1–T6, 3-user load test | Everyone |
 
 ## Key technical choices
@@ -85,7 +85,7 @@ flowchart TD
     G -->|nothing close| NE["Same 'no evidence' answer<br/>(missing or forbidden look alike)"]
     G -->|"list asked"| L0["Level 0: list of documents / follow-ups"]
     G -->|"one sentence answers it"| L1["Level 1: exact quote + citation"]
-    G -->|"explain / compare / summarise"| L2["Level 2: local LLM writes from 3 passages"]
+    G -->|"explain / compare / summarise"| L2["Level 2: local LLM writes from up to 5 passages"]
     L2 --> GC["Grounding check:<br/>every [n] exists, every number is in the sources"]
     GC -->|fails or too slow| L1
     L2 --> SC{"LLM says no evidence?"}
@@ -98,7 +98,7 @@ flowchart TD
 |---|---|---|
 | Normalise | `normalize.py`, `dialect.py`, `glossary.json` | hamza, ى/ي, ة/ه, digits, typos; Jordanian words (`قديش` → `كم`) added to the keyword search |
 | Choose the level | `levels.py` | list, exact quote, or written answer; letterhead lines are never quoted |
-| Write | `llm.py`, `agent.py` | Ollama, temperature 0.1, 3 passages of at most 600 characters, 60 s limit |
+| Write | `llm.py`, `agent.py` | Ollama, temperature 0 with a fixed seed (the same question on the same sources gets the same answer); up to 5 passages (the best 3 by search + 2 found by meaning alone), each at most 450 characters; at most 250 tokens out; 60 s limit |
 | Check | `grounding.py` | a written answer with a citation or number not in the sources gets `unverified_numbers` |
 | Conflicts | `levels.py` | two current documents with different values for the same fact → `conflict`, both shown |
 | Versions | `versions.py` | an answer from an old version or a draft → `superseded_source`; a draft is still answered from, and the answer starts by saying it is not approved yet |
@@ -116,7 +116,7 @@ paragraph, embedded with bge-m3 and stored in PostgreSQL + pgvector.
 | Brute force | 10 sign-ins a minute per client address; 30 questions or uploads a minute per user (protects the local LLM). Over the limit: 429 | `Program.cs` (rate limiter) |
 | Who can open what | One rule, written once as a database query and used by search, documents, versions, follow-ups and agreements | `Security/AccessPolicy.cs` |
 | Hidden existence | A forbidden document and a missing one get the same empty 404 (no trace id in the body) | `Program.cs`, `DocumentsController` |
-| Roles | `Admin` and `Audit` controllers: admin only. Upload: not for students (403). Approve or reject: only a reviewer of the target department | `[Authorize(Roles = "admin")]`, `FilingController`, `AccessPolicy.CanReview` |
+| Roles | `Admin` and `Audit` controllers: admin only. Upload: not for students (403). Approve or reject: only a reviewer of the target department | `[Authorize(Roles = "admin")]`, `FilingController` (upload), `ActionsController` (approve, reject) with `AccessPolicy.CanReview` |
 | Defense in depth | After the AI answers, every cited document is checked again against the user's access; any that fails is dropped and the answer says so (`citation_removed_by_access_policy`) | `ChatController` |
 | AI service calls | `/internal/*` needs `X-Internal-Key` **and** the user's JWT, otherwise 404. The AI service has no port open to the network. 90 s limit per question (the AI stops at 80 s) | `Security/InternalOnlyAttribute.cs`, `docker-compose.yml` |
 | Audit log | Every sign-in (and failed sign-in), question (with its citations, flags and response time), document opened, search by the AI, upload, approval, rejection, and user change | `Services/AuditService.cs`, table `audit_log` |

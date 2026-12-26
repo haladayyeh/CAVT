@@ -535,3 +535,23 @@ def test_the_source_card_shows_the_sentence_closest_to_the_question():
 def test_a_sentence_denying_a_real_conflict_is_taken_out():
     text = "Set to 12 months [2], but a later letter says 6 months [1]. These sources do not contradict on the core terms."
     assert agent._drop_no_conflict(text) == "Set to 12 months [2], but a later letter says 6 months [1]."
+
+
+Q3 = {"documentId": "q3", "title": "تقرير المشتريات للربع الثالث 2026", "status": "approved",
+      "text": "بلغ إجمالي المشتريات في الربع الثالث 412,500 دينار أردني عبر 63 أمر شراء."}
+AUDIT = {"documentId": "d41", "title": "تقرير التدقيق الداخلي 2026", "status": "approved",
+         "text": "نتيجة التدقيق على المشتريات: ضعف في توثيق عروض الأسعار لـ 4 أوامر شراء."}
+
+
+def test_another_report_is_never_presented_as_the_audit(monkeypatch):
+    # the audit report is not among the results (the user may not open it): the procurement report is not the audit
+    q = "اشرح شو نتيجة التدقيق عالمشتريات"
+    uniform = ask(monkeypatch, "بدي اعرف قديش راتب مدير المشتريات", []).answer
+    r = ask(monkeypatch, q, [Q3], llm_answer="نتيجة التدقيق هي إجمالي مشتريات قدره 412,500 دينار [1]")
+    assert r.answer == uniform and r.flags == ["no_evidence"] and r.citations == []
+
+
+def test_the_audit_report_itself_still_answers(monkeypatch):
+    r = ask(monkeypatch, "اشرح شو نتيجة التدقيق عالمشتريات", [AUDIT],
+            llm_answer="نتيجة التدقيق: ضعف في توثيق عروض الأسعار لـ 4 أوامر شراء [1]")
+    assert "4" in r.answer and [c.documentId for c in r.citations] == ["d41"]

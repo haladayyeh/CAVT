@@ -446,3 +446,25 @@ def choose_level(question: str, hits: list[dict], llm_available: bool,
         return 1, "clear_sentence"
     # related, but no single sentence answers it: the LLM writes it, or (no LLM) the closest documents are listed
     return (2, "weak_match") if llm_available else (0, "weak_match")
+
+
+# Document kinds a question can ask for by name. When it does, at least one cited source must be that kind of
+# document (its title or the passage the LLM read says so); otherwise the LLM presented another document as it.
+# Measured case: "شو نتيجة التدقيق عالمشتريات؟" asked by a user who may not open the audit report: the audit never
+# reached the AI (filtered in SQL), and the small model answered from the Q3 procurement report as "the audit result".
+# Only words that name one kind of document and nothing else: "مراجعة" (also quality review), "محاضر" (also lecturer)
+# and "عقد" (also "was held") are left out on purpose.
+_KINDS = {
+    "audit": ("تدقيق", "مدقق", "audit"),
+    "minutes": ("محضر",),
+}
+
+
+def kind_not_in_sources(question: str, sources: list[str]) -> str | None:
+    """The kind of document the question names that none of the sources is, or None (also when it names none)."""
+    q = normalize(question)
+    text = " ".join(normalize(s) for s in sources)
+    for kind, words in _KINDS.items():
+        if any(w in q for w in words) and not any(w in text for w in words):
+            return kind
+    return None

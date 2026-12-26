@@ -327,3 +327,17 @@ def test_an_answer_with_two_durations_from_two_documents_is_a_conflict():
     assert answer_shows_conflict(answer, [letter, minutes])
     assert not answer_shows_conflict("The cooperation runs for 12 months [1].", [letter, minutes])
     assert not answer_shows_conflict(answer, [letter])                       # one document: no conflict between two
+
+
+def test_a_question_for_an_audit_needs_an_audit_among_the_sources():
+    from app import levels
+    q = "شو نتيجة التدقيق عالمشتريات؟"
+    assert levels.kind_not_in_sources(q, ["تقرير المشتريات للربع الثالث 2026\nإجمالي المشتريات 412,500 دينار"]) == "audit"
+    assert levels.kind_not_in_sources(q, ["تقرير التدقيق الداخلي 2026\nملاحظات التدقيق"]) is None
+    assert levels.kind_not_in_sources("What did the audit find?", ["Internal Audit Report 2026"]) is None
+
+
+def test_a_question_that_names_no_kind_is_never_stopped():
+    from app import levels
+    for q in ("قديش بقدر رئيس القسم يوافق عالمشتريات لحالو؟", "سلفه عالراتب قديش بقدر اخد؟", "شو اتفقنا مع الشريك اكس؟"):
+        assert levels.kind_not_in_sources(q, ["سياسة السلف والعهد"]) is None

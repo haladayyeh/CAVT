@@ -594,6 +594,17 @@ async def _run(req: ChatRequest, user_jwt: str, restated: str = "", read: dict |
         if answer:
             check = grounding.check(answer, excerpts)
             used = [top[n - 1] for n in check["cited"] if 1 <= n <= len(top)] or top
+            read_text = [f"{top[n - 1].get('title', '')}\n{excerpts[n - 1]}" for n in check["cited"] if 1 <= n <= len(top)] \
+                or [f"{h.get('title', '')}\n{x}" for h, x in zip(top, excerpts)]
+            if kind := levels.kind_not_in_sources(req.message, read_text):
+                # the question names a kind of document (an audit) and no cited source is one: the LLM presented another
+                # document as it. Same uniform answer as every "no evidence" (it may also be a document this user may
+                # not open: never say which).
+                log.info("answer dropped: the question asks for %s, no cited source is one", kind)
+                response = ChatResponse(answer=_t("no_evidence", ar), flags=["no_evidence"])
+                if key:
+                    _cache_put(key, response)
+                return response
             answer = _renumber(answer, check["cited"], len(top))
             flags = _flags(used)
             if conflict or _says_conflict(answer) or levels.answer_shows_conflict(answer, used):

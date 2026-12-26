@@ -88,6 +88,24 @@ Classification levels: Public, Internal, Confidential, Restricted (عام، دا
 - **Dark mode:** a toggle; the choice is saved and applied before the first paint, so there is no white flash.
 - **Sample mode:** if the API is not reachable, the pages show sample data and fixed example answers, with a clear "Sample data" banner. No AI model runs in this mode.
 
+## Screens
+
+All from the running system with the dummy dataset (26 Dec 2026).
+
+| Screen | |
+|---|---|
+| Welcome page | ![](screenshots/01-welcome.png) |
+| Sign-in: the username prefix says the role | ![](screenshots/02-sign-in.png) |
+| Student: only Ask, and earlier chats | ![](screenshots/03-student-ask.png) |
+| A forbidden question gets the uniform "no evidence" answer | ![](screenshots/04-student-no-evidence.png) |
+| Manager overview, counted on what this person may open | ![](screenshots/05-manager-overview.png) |
+| While the answer is prepared: the steps and a counter | ![](screenshots/06-answer-in-progress.png) |
+| Two sources contradict each other: both shown, with the alert | ![](screenshots/07-conflict.png) |
+| Approvals: nothing is filed until a reviewer decides | ![](screenshots/08-approvals.png) |
+| Admin overview | ![](screenshots/09-admin-overview.png) |
+| Audit log, in Arabic | ![](screenshots/10-audit-log-ar.png) |
+| Users, in Arabic: role and department decide what each person opens | ![](screenshots/11-users-ar.png) |
+
 ## Build and run
 
 ```

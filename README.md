@@ -19,6 +19,23 @@ Built for the CAVT × 42 Applied AI Innovation Challenge. All data in this repos
 
 Details: [`docs/test-results.md`](docs/test-results.md).
 
+## How it works
+
+![How a question becomes a cited answer](docs/screenshots/architecture.png)
+
+Details: [`docs/architecture.md`](docs/architecture.md).
+
+## What it looks like
+
+| | |
+|---|---|
+| ![Two sources disagree: both are shown, with the conflict alert](docs/screenshots/07-conflict.png) | ![A student sees only Ask](docs/screenshots/03-student-ask.png) |
+| Two current documents disagree on a limit: CAVT shows both, each with its source, and says so. | A student signs in and sees only Ask; answers come only from what students may open. |
+| ![Manager overview](docs/screenshots/05-manager-overview.png) | ![Audit log in Arabic](docs/screenshots/10-audit-log-ar.png) |
+| A manager's overview: only the documents this person can open are counted. | The admin's audit log, in Arabic: every sign-in, question and decision, with answer times. |
+
+More screens: [`docs/design-system.md`](docs/design-system.md#screens).
+
 ## Run it
 
 **You need:** Docker Desktop (Windows: WSL 2 engine), [Ollama](https://ollama.com), and Python 3 with `httpx` for the tests.

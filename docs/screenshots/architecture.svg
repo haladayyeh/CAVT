@@ -1,0 +1,100 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1920' height='1080' viewBox='0 0 1920 1080' xmlns:c2pa="http://c2pa.org/manifest">
+<defs>
+<pattern id='dots' width='28' height='28' patternUnits='userSpaceOnUse'><circle cx='2' cy='2' r='2' fill='#EDBFC2' opacity='0.45'/></pattern>
+<marker id='head' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='5' markerHeight='5' orient='auto'><path d='M0 0L10 5L0 10z' fill='#AA131C'/></marker>
+<marker id='headb' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='5' markerHeight='5' orient='auto'><path d='M0 0L10 5L0 10z' fill='#7A0E15'/></marker>
+</defs>
+<rect width='1920' height='1080' fill='#F7F4F0'/>
+<rect width='1920' height='1080' fill='url(#dots)'/>
+<text x='110' y='112' font-family='Inter' font-size='54' font-weight='700' fill='#292426' text-anchor='start'>How a question becomes a cited answer</text>
+<text x='110' y='162' font-family='Inter' font-size='26' font-weight='400' fill='#696366' text-anchor='start'>CAVT AI Documentation Officer: everything runs on one machine, with no cloud AI</text>
+<rect x='80' y='214' width='1760' height='800' rx='40' fill='none' stroke='#AA131C' stroke-width='3' stroke-dasharray='14 10'/>
+<rect x='120' y='194' width='470' height='42' rx='21' fill='#AA131C'/>
+<text x='355' y='223' font-family='Inter' font-size='22' font-weight='600' fill='#FFFFFF' text-anchor='middle'>One machine · no document leaves it</text>
+<circle cx='215' cy='352' r='34' fill='#AA131C'/>
+<path d='M155 452 Q155 398 215 398 Q275 398 275 452 Z' fill='#AA131C'/>
+<text x='215' y='500' font-family='Inter' font-size='22' font-weight='600' fill='#292426' text-anchor='middle'>Staff or student</text>
+<text x='215' y='530' font-family='Inter' font-size='20' font-weight='400' fill='#696366' text-anchor='middle'>asks in dialect,</text>
+<text x='215' y='556' font-family='Inter' font-size='20' font-weight='400' fill='#696366' text-anchor='middle'>MSA or English</text>
+<rect x='320' y='316' width='270' height='168' rx='26' fill='#FDFCFA' stroke='#E2DAD3' stroke-width='2'/>
+<text x='348' y='368' font-family='Inter' font-size='30' font-weight='700' fill='#292426' text-anchor='start'>Browser UI</text>
+<text x='348' y='408' font-family='Inter' font-size='20' font-weight='400' fill='#696366' text-anchor='start'>Next.js · Arabic + English</text>
+<text x='348' y='438' font-family='Inter' font-size='20' font-weight='400' fill='#696366' text-anchor='start'>pages by role</text>
+<rect x='650' y='292' width='420' height='216' rx='30' fill='#7A0E15' stroke='#7A0E15' stroke-width='0'/>
+<path d='M690 330 L722 318 L754 330 L754 360 Q754 384 722 398 Q690 384 690 360 Z' fill='none' stroke='#FFFFFF' stroke-width='4' stroke-linejoin='round'/>
+<path d='M708 358 L718 368 L738 346' fill='none' stroke='#FFFFFF' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='776' y='352' font-family='Inter' font-size='30' font-weight='700' fill='#FFFFFF' text-anchor='start'>Permission gate</text>
+<text x='776' y='384' font-family='Inter' font-size='20' font-weight='400' fill='#F4D9DA' text-anchor='start'>API (.NET) · sign-in</text>
+<text x='686' y='442' font-family='Inter' font-size='20' font-weight='500' fill='#FFFFFF' text-anchor='start'>Forbidden documents are removed</text>
+<text x='686' y='470' font-family='Inter' font-size='20' font-weight='400' fill='#F4D9DA' text-anchor='start'>in SQL, before the AI sees anything</text>
+<rect x='1130' y='282' width='390' height='262' rx='30' fill='#FDFCFA' stroke='#AA131C' stroke-width='3'/>
+<text x='1160' y='330' font-family='Inter' font-size='30' font-weight='700' fill='#292426' text-anchor='start'>AI service</text>
+<text x='1160' y='362' font-family='Inter' font-size='19' font-weight='400' fill='#696366' text-anchor='start'>the lightest answer that is enough</text>
+<rect x='1160' y='384' width='330' height='32' rx='16' fill='#F9E7E8'/>
+<circle cx='1178' cy='400' r='12' fill='#AA131C'/>
+<text x='1178' y='406' font-family='Inter' font-size='16' font-weight='700' fill='#FFFFFF' text-anchor='middle'>0</text>
+<text x='1200' y='406' font-family='Inter' font-size='18' font-weight='500' fill='#7A0E15' text-anchor='start'>List of documents · no LLM</text>
+<rect x='1160' y='424' width='330' height='32' rx='16' fill='#F9E7E8'/>
+<circle cx='1178' cy='440' r='12' fill='#AA131C'/>
+<text x='1178' y='446' font-family='Inter' font-size='16' font-weight='700' fill='#FFFFFF' text-anchor='middle'>1</text>
+<text x='1200' y='446' font-family='Inter' font-size='18' font-weight='500' fill='#7A0E15' text-anchor='start'>The exact sentence · no LLM</text>
+<rect x='1160' y='464' width='330' height='32' rx='16' fill='#F4D9DA'/>
+<circle cx='1178' cy='480' r='12' fill='#AA131C'/>
+<text x='1178' y='486' font-family='Inter' font-size='16' font-weight='700' fill='#FFFFFF' text-anchor='middle'>2</text>
+<text x='1200' y='486' font-family='Inter' font-size='18' font-weight='500' fill='#7A0E15' text-anchor='start'>Written by the local LLM</text>
+<text x='1160' y='526' font-family='Inter' font-size='17' font-weight='400' fill='#696366' text-anchor='start'>then checked: numbers, sources, conflicts</text>
+<path d='M1594 316 H1790 Q1814 316 1814 340 V454 Q1814 478 1790 478 H1636 L1604 506 L1610 478 H1594 Q1570 478 1570 454 V340 Q1570 316 1594 316 Z' fill='#F9E7E8' stroke='#AA131C' stroke-width='2'/>
+<text x='1594' y='362' font-family='Inter' font-size='28' font-weight='700' fill='#7A0E15' text-anchor='start'>Cited answer</text>
+<text x='1594' y='400' font-family='Inter' font-size='22' font-weight='500' fill='#292426' text-anchor='start'>«…» [1] [2]</text>
+<text x='1594' y='434' font-family='Inter' font-size='19' font-weight='400' fill='#696366' text-anchor='start'>+ alerts: conflict,</text>
+<text x='1594' y='460' font-family='Inter' font-size='19' font-weight='400' fill='#696366' text-anchor='start'>draft, poor scan</text>
+<path d='M278 400 Q297.0 400.0 316 400' fill='none' stroke='#AA131C' stroke-width='4' stroke-linecap='round' marker-end='url(#head)'/>
+<circle cx='297' cy='352' r='22' fill='#AA131C'/><text x='297' y='360' font-family='Inter' font-size='22' font-weight='700' fill='#FFFFFF' text-anchor='middle'>1</text>
+<path d='M594 400 Q620.0 370.0 646 400' fill='none' stroke='#AA131C' stroke-width='4' stroke-linecap='round' marker-end='url(#head)'/>
+<circle cx='620' cy='340' r='22' fill='#AA131C'/><text x='620' y='348' font-family='Inter' font-size='22' font-weight='700' fill='#FFFFFF' text-anchor='middle'>2</text>
+<path d='M1074 400 Q1100.0 370.0 1126 400' fill='none' stroke='#AA131C' stroke-width='4' stroke-linecap='round' marker-end='url(#head)'/>
+<circle cx='1100' cy='340' r='22' fill='#AA131C'/><text x='1100' y='348' font-family='Inter' font-size='22' font-weight='700' fill='#FFFFFF' text-anchor='middle'>3</text>
+<path d='M1524 400 Q1545.0 370.0 1566 400' fill='none' stroke='#AA131C' stroke-width='4' stroke-linecap='round' marker-end='url(#head)'/>
+<circle cx='1545' cy='340' r='22' fill='#AA131C'/><text x='1545' y='348' font-family='Inter' font-size='22' font-weight='700' fill='#FFFFFF' text-anchor='middle'>4</text>
+<path d='M170 690 H240 L266 716 V810 H170 Z' fill='#FDFCFA' stroke='#AA131C' stroke-width='2'/>
+<path d='M240 690 V716 H266' fill='none' stroke='#AA131C' stroke-width='2'/>
+<line x1='184' y1='742' x2='250' y2='742' stroke='#E2A3A6' stroke-width='4' stroke-linecap='round'/>
+<line x1='184' y1='760' x2='250' y2='760' stroke='#E2A3A6' stroke-width='4' stroke-linecap='round'/>
+<line x1='184' y1='778' x2='250' y2='778' stroke='#E2A3A6' stroke-width='4' stroke-linecap='round'/>
+<path d='M192 672 H262 L288 698 V792 H192 Z' fill='#FDFCFA' stroke='#AA131C' stroke-width='2'/>
+<path d='M262 672 V698 H288' fill='none' stroke='#AA131C' stroke-width='2'/>
+<line x1='206' y1='724' x2='272' y2='724' stroke='#E2A3A6' stroke-width='4' stroke-linecap='round'/>
+<line x1='206' y1='742' x2='272' y2='742' stroke='#E2A3A6' stroke-width='4' stroke-linecap='round'/>
+<line x1='206' y1='760' x2='272' y2='760' stroke='#E2A3A6' stroke-width='4' stroke-linecap='round'/>
+<path d='M214 654 H284 L310 680 V774 H214 Z' fill='#FDFCFA' stroke='#AA131C' stroke-width='2'/>
+<path d='M284 654 V680 H310' fill='none' stroke='#AA131C' stroke-width='2'/>
+<line x1='228' y1='706' x2='294' y2='706' stroke='#E2A3A6' stroke-width='4' stroke-linecap='round'/>
+<line x1='228' y1='724' x2='294' y2='724' stroke='#E2A3A6' stroke-width='4' stroke-linecap='round'/>
+<line x1='228' y1='742' x2='294' y2='742' stroke='#E2A3A6' stroke-width='4' stroke-linecap='round'/>
+<text x='220' y='860' font-family='Inter' font-size='22' font-weight='600' fill='#292426' text-anchor='middle'>DIWAN + shared folders</text>
+<text x='220' y='890' font-family='Inter' font-size='20' font-weight='400' fill='#696366' text-anchor='middle'>read only, never changed</text>
+<rect x='410' y='690' width='380' height='156' rx='26' fill='#FDFCFA' stroke='#E2DAD3' stroke-width='2'/>
+<text x='438' y='742' font-family='Inter' font-size='30' font-weight='700' fill='#292426' text-anchor='start'>Ingestion</text>
+<text x='438' y='780' font-family='Inter' font-size='20' font-weight='400' fill='#696366' text-anchor='start'>Word · PDF · tables · OCR scans</text>
+<text x='438' y='810' font-family='Inter' font-size='18' font-weight='400' fill='#696366' text-anchor='start'>split into passages + meaning vectors</text>
+<path d='M835 716 V826 A175 30 0 0 0 1185 826 V716' fill='#FDFCFA' stroke='#7A0E15' stroke-width='3'/>
+<ellipse cx='1010' cy='716' rx='175' ry='30' fill='#F4D9DA' stroke='#7A0E15' stroke-width='3'/>
+<text x='1010' y='802' font-family='Inter' font-size='22' font-weight='700' fill='#292426' text-anchor='middle'>PostgreSQL + pgvector</text>
+<text x='1010' y='832' font-family='Inter' font-size='17' font-weight='400' fill='#696366' text-anchor='middle'>documents · vectors · audit log</text>
+<rect x='1290' y='690' width='360' height='156' rx='26' fill='#F0EBE6' stroke='#E2DAD3' stroke-width='2'/>
+<text x='1318' y='742' font-family='Inter' font-size='28' font-weight='700' fill='#292426' text-anchor='start'>Local language model</text>
+<text x='1318' y='780' font-family='Inter' font-size='20' font-weight='400' fill='#696366' text-anchor='start'>qwen3.5:4b on Ollama</text>
+<text x='1318' y='810' font-family='Inter' font-size='18' font-weight='400' fill='#696366' text-anchor='start'>+ bge-m3 for meaning search</text>
+<path d='M300 760 Q353.0 764.0 406 768' fill='none' stroke='#7A0E15' stroke-width='4' stroke-linecap='round' stroke-dasharray='2 10' marker-end='url(#headb)'/>
+<path d='M794 768 Q812.0 766.0 830 764' fill='none' stroke='#7A0E15' stroke-width='4' stroke-linecap='round' stroke-dasharray='2 10' marker-end='url(#headb)'/>
+<path d='M880 512 Q915.0 598.0 950 684' fill='none' stroke='#7A0E15' stroke-width='3' stroke-linecap='round' marker-end='url(#headb)'/>
+<path d='M1340 548 Q1380.0 617.0 1420 686' fill='none' stroke='#AA131C' stroke-width='3' stroke-linecap='round' marker-end='url(#head)'/>
+<text x='880' y='600' font-family='Inter' font-size='18' font-weight='500' fill='#7A0E15' text-anchor='end'>search, filtered</text>
+<text x='880' y='624' font-family='Inter' font-size='18' font-weight='400' fill='#696366' text-anchor='end'>by the user's role</text>
+<text x='1402' y='610' font-family='Inter' font-size='18' font-weight='500' fill='#AA131C' text-anchor='start'>3 passages in,</text>
+<text x='1402' y='634' font-family='Inter' font-size='18' font-weight='400' fill='#696366' text-anchor='start'>a written answer out</text>
+<rect x='120' y='928' width='1680' height='58' rx='29' fill='#FDFCFA' stroke='#E2DAD3' stroke-width='2'/>
+<text x='170' y='966' font-family='Inter' font-size='24' font-weight='700' fill='#AA131C'>64 / 65<tspan font-size='20' font-weight='400' fill='#696366' dx='14'>test questions answered right</tspan></text>
+<text x='760' y='966' font-family='Inter' font-size='24' font-weight='700' fill='#AA131C'>0 leaks<tspan font-size='20' font-weight='400' fill='#696366' dx='14'>in 2,224 permission checks</tspan></text>
+<text x='1320' y='966' font-family='Inter' font-size='24' font-weight='700' fill='#AA131C'>Every answer<tspan font-size='20' font-weight='400' fill='#696366' dx='14'>cites its source</tspan></text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4NDM1ZjdhNy04MDcyLTRmOTctYTM3MS00YzFkOTk2Y2I0MzgAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaPzWsMOBF9vgflevv0jIPJ8AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4OTk4ZTJjMS1jMTA3LTQ0N2QtOTA5YS05MTI0MzhhNzhjNTdscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNog4PJkFkHf5AJpzGLTGQp0gAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggvRUH99yelAs0+YtttGVt7Lqmt+fz0kVraVk6p9Rmjd6kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaMMTHDkQgsr2vZ7hEwGaMrQAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIAHR1/1RvuxZ9KzUA4XNMC9wbH/GbHsXFDQCjl3KiHSaZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GS/GZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjg0MzVmN2E3LTgwNzItNGY5Ny1hMzcxLTRjMWQ5OTZjYjQzOC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmQzZmU0ZGRlLWQ0ZDQtNGRhOS04ODY1LTRlZDcyODZjNWY4NXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCC9FQf33J6UCzT5i220ZW3suqa35/PSRWtpWTqn1GaN3qJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggK6qpKfOrdF1ZRfrb7iE1hOC/5EhOCVsrI57J3LhcaOOiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggfjQk1/u+Sk14QXsfvk8bkTOPNANouxHmG9XEH/oqshx0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQMXkfvnhE1Nb5g0qst1M1Qo+ZKJZG6KXvBcGESfqWmKZht+00j6YTem4ljS0SxsfbzLZpku6UfigAqrhJn7PQPk=</c2pa:manifest></metadata></svg>

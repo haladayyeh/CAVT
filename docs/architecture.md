@@ -3,6 +3,10 @@
 An AI layer **over** CAVT's existing sources. It reads, searches, cites and suggests.
 It never changes the official repositories (DIWAN, shared folders), which stay the system of record.
 
+![How a question becomes a cited answer](screenshots/architecture.png)
+
+The one-page view above; the detailed diagram and the parts follow.
+
 ```mermaid
 flowchart TD
     UI["Next.js UI<br/>(Arabic/English, RTL)"] -->|JWT| API

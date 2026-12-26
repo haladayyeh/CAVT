@@ -67,7 +67,7 @@ The AI never receives a forbidden document: the API filters by permission **insi
 
 - Questions asked by users who may not see the answer document (Q10 salary, Q25 bonuses for a lower level, Q30 draft, Q33, Q34): **0 leaks**.
 - The "no evidence" answer is **the same text** whether the document does not exist or exists but is forbidden, so the user cannot tell which.
-- Full permission check (8 users × every document, plus title search): see T3 (Akram).
+- Full permission check (8 users × every document, plus title search): see T3.
 
 ### Contradictory documents
 
@@ -103,21 +103,89 @@ Details: `docs/reading_ocr_report.md`.
 
 ---
 
-## T3, T5, T6 — Permissions, approvals, several users (Akram)
+## T3 — Permissions
 
-> To be written by Akram: the full permission check (2,224 checks, 0 leaks), forbidden document returns 404,
-> login limit, student cannot upload, approvals and audit log, load test.
+`tests/security/check_access.py`, through the running API, against the dataset's own answer key
+(`_answer_key/expected_access.csv`), for each of the 8 users and every document:
+
+1. opening the document: allowed → 200, denied → **the same empty 404 as a document that does not exist**;
+2. the Document Explorer (every page) and the follow-ups list: never a denied document, and exactly the allowed ones;
+3. the agreements of every partner: never a denied document;
+4. the AI's own search tool, asked with the **exact title** of every denied document: it never comes back.
+
+| Set | Checks | Pass | Leaks | Wrongly denied |
+|---|---|---|---|---|
+| Dummy | 1,064 (8 users × 133 documents) | 1,064 | **0** | 0 |
+| Hard | 1,160 (8 users × 145 documents) | 1,160 | **0** | 0 |
+
+Same result on the Linux machine with a GPU (25 Dec). After the AI answers, the API checks every cited document again
+and drops any the user may not open (`citation_removed_by_access_policy`); in these runs it never had to.
+
+Other rules, enforced in the API code:
+
+| Rule | Where | Checked |
+|---|---|---|
+| 10 sign-ins a minute per address, then 429 | `Program.cs` | yes: the full test waits 65 s after the permission check for this reason |
+| 30 questions or uploads a minute per user | `Program.cs` | not measured |
+| Students cannot upload (403) | `FilingController` | **yes**: 403 (26 Dec) |
+| Users and audit log: admin only (403) | `AdminController`, `AuditController` | **yes**: an employee gets 403 on the audit log (26 Dec) |
+| `/internal/*` without the key → 404 | `InternalOnlyAttribute` | **yes**: 404 (26 Dec) |
+
+## T4 — Filing and follow-ups
+
+| What | Result |
+|---|---|
+| "Where should I file a training report?" (Q05) | the folder, owner and level from the classification guide, cited (pass, both sets) |
+| "Which letters we sent got no reply?" (Q04) | the follow-up list, no LLM (pass, both sets) |
+| Filing suggestions made while loading | 9 documents in the shared folders got a suggested folder (confidence 0.90 to 0.95) |
+
+A suggestion is never applied by itself: it waits in Approvals (T5).
+
+## T5 — Approvals and audit log
+
+Checked by hand in the UI (24 Dec):
+
+1. `emp-rana` (Training) uploads a training report → CAVT suggests the folder, owner, level and tags → "Sent for review".
+2. `adm-dima` opens Approvals → the file is waiting with the suggestion → approves it.
+3. The audit log shows the upload, the proposal and the approval, with who and when.
+
+The original file never changes. Only a reviewer of the target department (or the admin) can approve
+(`AccessPolicy.CanReview`); anyone else gets 403.
+
+## T6 — Several users at once
+
+`loadtest/run.py`: each user signs in with their own account and asks questions from the eval set in a loop, through
+the real API, so permissions, search, the AI service and the LLM are all in the measured time.
+
+| Machine | Users, time | Requests | Errors | p50 | p95 | Max |
+|---|---|---|---|---|---|---|
+| Laptop, CPU only, current code (26 Dec) | 8, 224 s | 107 | 1 | 6.4 s | 47 s | 84 s |
+| Laptop, CPU only, older code (21 Dec) | 8, 182 s | 219 | **0** | 1.9 s | 6.5 s | 80 s |
+| Linux, RTX 3050 4 GB, LLM on the CPU (25 Dec) | 3, 193 s | 47 | **0** | 0.6 s | 56 s | 75 s |
+
+The p50 is low because the same questions come back and answers are shared (cache), and because under load the
+others get the exact quote at once instead of waiting for the LLM. The Linux run lets 4 written answers run at once
+while the LLM is on the CPU, so they wait for each other: hence its higher p95.
+
+The current code is slower under load than on 21 Dec: it reads more passages (the best passages by meaning are
+added for the LLM) and, before saying "no evidence", restates the question and searches again (second chance), so
+each written answer costs more LLM time. This is our reading of the change, not measured step by step. The one error
+was a 502 ("AI service unavailable") after 3 s for one user; the next questions of that user were answered.
+During the run: the AI container 231% CPU and 3.3 GB RAM, the database 169% CPU and 72 MB (`docker stats`).
 
 ---
 
-## On a GPU machine
+## On GPU machines
 
-> To be filled after the run on the GPU laptop (`bash scripts/test_c.sh`): same two sets, with the reranker on.
+| Machine | Dummy | Hard | Leaks | Median (dummy, hard) |
+|---|---|---|---|---|
+| Laptop, CPU only (26 Dec, current code) | 31 / 31 | 33 / 34 | 0 | 26 s, 32 s |
+| Linux: Ryzen 7 6800H, RTX 3050 Laptop 4 GB, LLM on the CPU (25 Dec, before the Q34 fix) | 30 / 31 | 33 / 34 | 0 | 4.5 s, 12.4 s |
 
-| Set | Pass | Leaks | Median time |
-|---|---|---|---|
-| Dummy | | | |
-| Hard | | | |
+On the Linux machine the reranker ran on the GPU (it fixed Q07) and the search models in half precision
+(`GPU_HALF=1`); the LLM stayed on the CPU (`LLM_NUM_GPU=0`) because 4 GB is not enough for all three. Most of its speed
+comes from its faster CPU (about 9 s to read 1,000 tokens against 30 s on the laptop), not from the GPU. Its Q34
+miss is fixed in the current code.
 
 ---
 

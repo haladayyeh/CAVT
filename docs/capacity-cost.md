@@ -2,14 +2,24 @@
 
 Everything runs on one machine, with no cloud AI and no paid API: no document text leaves the organisation.
 
-## AI models and tools (AI)
+## What runs
+
+| Container | What | Image | Port |
+|---|---|---|---|
+| `db` | PostgreSQL 17 + pgvector: documents, passages, vectors, users, approvals, audit log | `pgvector/pgvector:pg17` | 5432, this machine only |
+| `api` | ASP.NET Core 10 API: sign-in, permissions, search, approvals, audit | built from `backend/` | 8080, this machine only |
+| `ai` | Python AI service (FastAPI): answer levels, embeddings, reranker, OCR, loading | built from `ai-service/` | none (only the API reaches it) |
+| `ui` | Next.js static site served by nginx | built from `frontend/` | 8081 |
+| Ollama (on the host) | the local language model | Ollama | 11434 |
+
+## AI models and tools
 
 | Part | What we use | Size | Licence | Runs on |
 |---|---|---|---|---|
 | Language model | `qwen3.5:4b` on Ollama | ~3 GB | Apache 2.0 | CPU, or the GPU by itself if there is one |
 | Smaller model (weaker machines) | `qwen3.5:2b` | ~1.5 GB | Apache 2.0 | CPU |
-| Embeddings (meaning search, Arabic ↔ English) | `BAAI/bge-m3` | ~2.3 GB | MIT | CPU or GPU |
-| Reranker (second stage) | `BAAI/bge-reranker-v2-m3` | ~2.3 GB | Apache 2.0 | **GPU only** (too slow on CPU) |
+| Embeddings (meaning search, Arabic ↔ English) | `BAAI/bge-m3` | ~2.3 GB (~1.1 GB in half precision) | MIT | CPU or GPU |
+| Reranker (second stage) | `BAAI/bge-reranker-v2-m3` | ~2.3 GB (~1.1 GB in half precision) | Apache 2.0 | **GPU only** (too slow on CPU) |
 | OCR | Tesseract (`ara` + `eng` + `osd`) | small | Apache 2.0 | CPU |
 | PDF / Word reading | PyMuPDF, python-docx | small | AGPL-3.0 (PyMuPDF), MIT | CPU |
 | Scan clean-up before OCR | OpenCV | small | Apache 2.0 | CPU |
@@ -18,43 +28,79 @@ Everything runs on one machine, with no cloud AI and no paid API: no document te
 PyMuPDF is AGPL: fine for this internal use; for a product sold to others it needs a commercial licence or a swap (e.g. pypdf).
 `llm.py` refuses any Ollama model whose name contains `cloud`, so the model can never be sent off the machine by mistake.
 
-## Measured on a CPU laptop (no GPU)
+## Measured
 
-> Akram: please add CPU model, cores and RAM of the laptop.
-
-| What | Result |
-|---|---|
-| Written answer (level 2) | 20 to 45 s (prompt reading is most of it) |
-| Exact quote (level 1) and lists (level 0) | under a few seconds |
-| Median per question, full test | 21 to 32 s |
-| Full indexing of 145 documents (OCR included) | ~63 s |
-| 8 users at once, 3 minutes | 219 answers, 0 errors, p50 1.9 s, p95 6.5 s (`loadtest/results.md`) |
-
-Under load the system stays up: written answers are shared between users who ask the same thing (cache), the number of answers written at once is capped (`LLM_MAX_BUSY`), and the others get the exact quote at once instead of waiting.
-
-## On a GPU machine
-
-The same start command picks the GPU by itself when the machine has an NVIDIA one, and the CPU otherwise
-(`scripts/start.ps1` on Windows, `scripts/start.sh` on Linux). With a GPU the reranker is turned on and 4 answers are written at once.
-GPU memory needed: ~6 GB or more (the language model ~3-4 GB and the reranker ~1-2 GB share it).
-
-> To be filled after the GPU run: GPU model, answer times, test results, load test.
-
-| What | CPU laptop | GPU machine |
+| What | Laptop, CPU only | Linux, RTX 3050 4 GB (LLM on the CPU) |
 |---|---|---|
-| Written answer | 20 to 45 s | |
-| Median per question | 21 to 32 s | |
-| Test pass (dummy + hard) | 64 / 65 | |
-| 8 users, p95 | 6.5 s | |
+| CPU, RAM | Intel Core i7-13620H (10 cores, 16 threads), 16 GB (Docker gets 7.6 GB) | Ryzen 7 6800H (8 cores), 14.9 GB |
+| Test pass (dummy + hard) | **64 / 65** | 63 / 65 (before the Q34 fix) |
+| Median per question | 26 s, 32 s | 4.5 s, 12.4 s |
+| Written answer (level 2) | 20 to 45 s | 8 to 17 s |
+| Exact quote, lists (levels 0 and 1) | under a few seconds | under 1 s |
+| Several users | 8 users, current code: 107 answers, 1 error, p50 6.4 s, p95 47 s | 3 users: 47 answers, 0 errors, p95 56 s |
+| Peak GPU memory | | 2.9 GB |
+| Containers under load (8 users) | ai 231% CPU, 3.3 GB · db 169% CPU, 72 MB · api 36%, 166 MB · ui 12 MB | |
 
-## Infrastructure, storage, backup and monthly cost (Akram)
+Full indexing of the 145 documents of the hard set (OCR included): about 25 minutes on the laptop CPU in the full
+test; it gives 898 passages. New documents are added one by one when uploaded.
 
-> To be written by Akram: RAM and CPU per container (`docker stats` under load), database size and growth per 1,000 documents,
-> backup (`pg_dump`), and an approximate monthly server cost.
+Under load the system stays up: written answers are shared between users who ask the same thing (cache), the number of
+answers written at once is capped (`LLM_MAX_BUSY`: 2 on a CPU, 4 on a GPU), and the others get the exact quote at
+once instead of waiting.
 
-## Limits (AI)
+The same start command uses the GPU by itself when the machine has an NVIDIA one (`scripts/start.ps1`,
+`scripts/start.sh`). With a GPU the reranker is on. GPU memory: 6 GB or more for everything on the GPU; on 4 GB set
+`GPU_HALF=1` and `LLM_NUM_GPU=0` (search on the GPU, language model on the CPU).
 
-- On CPU a written answer takes 20 to 45 s. A GPU brings this down a lot.
+## Storage
+
+| What | Size |
+|---|---|
+| The models | ~7.6 GB (3 + 2.3 + 2.3) |
+| Docker images | 11.5 GB (5 images, the AI image with bge-m3 the largest) |
+| Database with the hard set (145 documents, 898 passages) | 22 MB (database and upload volumes: 80 MB) |
+| Uploaded files | the `uploads` volume, 10 MB at most per file |
+
+A passage stores its text, its page, its OCR confidence and one vector of 1,024 numbers.
+
+## Sizing
+
+| Size | Machine | What to expect |
+|---|---|---|
+| Pilot (one department) | one PC or laptop, 8 to 10 cores, 16 GB RAM, no GPU | measured: 8 users at once, 106 of 107 answered; written answers 20 to 45 s, p95 47 s |
+| Institution | one server with an NVIDIA GPU of 8 GB or more, 32 GB RAM, SSD | reranker on and the language model on the GPU; measured only on a 4 GB card so far (search on the GPU: median 4.5 s and 12.4 s) |
+
+More users than that has not been measured.
+
+## Backup
+
+The database holds everything the system adds (passages, vectors, approvals, audit log). The source documents stay
+where they are (DIWAN, shared folders) and can be loaded again.
+
+```
+docker compose exec -T db pg_dump -U cavt -Fc cavt > cavt-backup.dump          # backup
+docker compose exec -T db pg_restore -U cavt -d cavt --clean < cavt-backup.dump  # restore
+```
+
+Not automated yet: a nightly job is in the roadmap.
+
+## Monthly cost
+
+There is no per-question cost: no paid API, every model is free and runs locally.
+
+| Option | Monthly | Notes |
+|---|---|---|
+| On CAVT's own machine (recommended) | power and upkeep only | the documents never leave CAVT; one PC with an NVIDIA GPU of 8 GB or more |
+| Rented GPU server, e.g. Hetzner GEX44 (RTX 4000 Ada, 20 GB) | €232.30 + IPv4, excl. VAT, plus a one-time setup fee | in Germany: the documents leave the country, which CAVT may not allow |
+
+Price from [Hetzner's price list after its June 2026 adjustment](https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/).
+
+## Limits
+
+- On a CPU a written answer takes 20 to 45 s. A GPU brings this down.
 - Very poor scans are still read poorly (D125 ~20% of the words). These answers carry `low_ocr_confidence`.
-- A rule buried deep in a long manual can be outranked by other passages (hard set Q07). The reranker on a GPU helps here.
-- The model is small (4B) so it can run on a laptop. A bigger model on a server would write better summaries.
+- A rule buried deep in a long manual can be outranked by other passages (Q07 on the CPU). The reranker on a GPU fixes it.
+- The model is small (4B) so it runs on a laptop. A bigger model on a server would write better summaries.
+- Under 8 users at once on the laptop CPU, 1 of 107 questions got "AI service unavailable" (502) after 3 s; the user can ask again.
+- One machine, no failover. The list of demo users is open without sign-in (for the demo); it goes away with SSO.
+- The site is used from the machine that runs it (the API listens on this machine only).

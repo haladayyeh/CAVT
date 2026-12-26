@@ -15,7 +15,7 @@ Built for the CAVT × 42 Applied AI Innovation Challenge. All data in this repos
 |---|---|
 | Answer quality, 65 questions on 2 sets (one held out) | **64 / 65**, 0 leaks |
 | Permission check, 8 users × every document | **2,224 / 2,224**, 0 leaks |
-| 8 users at once, 3 minutes, laptop CPU | 219 answers, 0 errors |
+| 8 users at once, 3 to 4 minutes, laptop CPU | 106 of 107 answered (p95 47 s) |
 
 Details: [`docs/test-results.md`](docs/test-results.md).
 

@@ -40,7 +40,9 @@ permissions → search → reading → checking evidence.
 - Ask: **«قديش بقدر رئيس القسم يوافق عالمشتريات لحالو؟»**
 - See: the **conflict** alert, and both values with their sources (3,000 and 5,000 JOD).
 - Ask: **«شو آخر اجرا معتمد للمشتريات؟»**
-- See: the latest approved version, with a warning if a newer draft exists.
+- See: the latest approved version (v3) with its source, and a warning that a newer version (v4) is still a draft.
+- **Documents** → open the procurement procedure → **Versions**: every version with its status (superseded, approved,
+  draft). Say: *"The answer always comes from the approved version; the old ones and the draft are shown, labelled."*
 
 ## 5. English question, Arabic documents (30 s) — `mgr-hala`
 
@@ -56,7 +58,7 @@ permissions → search → reading → checking evidence.
 
 - Rana: **Add a file** → upload a training report.
 - See: the suggested folder, owner, classification and tags, "Sent for review".
-- Dima: **Approvals** → the file is waiting → approve (or change the folder).
+- Dima: **Approvals** → the file is waiting → change the folder or the level (reviewer override), add a note, approve.
 - Say: *"Nothing is filed until a person decides. The original file never changes."*
 
 ## 8. Follow-ups, agreements, audit (1 min) — `adm-dima`

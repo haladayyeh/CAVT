@@ -40,6 +40,19 @@ flowchart TD
 5. The agent writes an answer from those chunks only, with citations and flags (no evidence, conflict, low OCR quality, superseded).
 6. The API checks the citations again (defense in depth), writes the audit log, and returns the answer with its response time.
 
+## Connectors and dependencies
+
+- **Today (hackathon):** a file connector. Each repository sample (DIWAN, shared folders) comes as files plus a
+  `manifest.csv` with its metadata (department, level, status, version, reference number). `data/convert_cavt.py` turns
+  it into `documents.jsonl`, and `ingest` reads every Word or PDF file (OCR for scans) into PostgreSQL. A new source
+  (the slide's "future source") is one more folder and manifest: nothing else changes.
+- **In the UI:** "Add a file" adds a document to the `_PendingReview` area; it is filed only after a reviewer approves.
+- **Later (roadmap months 2 to 3):** a read-only connector to the real DIWAN and shared folders, loading new and changed
+  documents every night. The system never writes to them.
+- **Dependencies:** Docker, Ollama with `qwen3.5:4b`, PostgreSQL 17 + pgvector, .NET 10, Python 3 (FastAPI, PyMuPDF,
+  python-docx, Tesseract, OpenCV, sentence-transformers), Next.js and nginx. Versions, sizes and licences:
+  `docs/capacity-cost.md`.
+
 ## Security model (slide 9)
 
 | Rule | Where it is enforced |

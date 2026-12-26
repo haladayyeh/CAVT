@@ -153,6 +153,11 @@ Checked by hand in the UI (24 Dec):
 The original file never changes. Only a reviewer of the target department (or the admin) can approve
 (`AccessPolicy.CanReview`); anyone else gets 403.
 
+**Reviewer override:** before approving, the reviewer can change the folder, department, level, owner or tags; the
+action is then saved as `overridden`, with the reviewer, the note and both versions in the audit log
+(`ActionsController`). An override to a department the reviewer cannot review is refused (403). Shown live in the demo
+(step 7); not part of the 24 Dec hand check.
+
 ## T6 — Several users at once
 
 `loadtest/run.py`: each user signs in with their own account and asks questions from the eval set in a loop, through

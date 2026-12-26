@@ -84,6 +84,23 @@ is smaller than the database, because the indexes are rebuilt on restore.
 
 More users than that has not been measured.
 
+**Scale-up: what a larger system needs**
+
+| Growth | Limit today | What it needs |
+|---|---|---|
+| More users at once | on a laptop CPU, 2 written answers at a time (`LLM_MAX_BUSY`); the others get the exact quote at once | a server with an NVIDIA GPU (8 GB or more): written answers in seconds, 4 at a time; past that, a second LLM machine behind the same AI service |
+| More documents | none in the design: one HNSW vector index and one full-text index in PostgreSQL | disk per the growth table above; 32 GB RAM keeps a 100,000-document index in memory |
+| First load of a large archive | about 25 minutes for the 145 documents of the hard set on the laptop CPU, mostly OCR of scans | a 10,000-document archive is about a day of loading on a laptop CPU (estimate), done once; after that only new or changed documents are loaded |
+| Better answers | a 4B model, so it runs on a laptop | an 8B to 14B local model on the GPU server (roadmap month 3 to 4), still with no cloud |
+
+## Portability
+
+The whole system runs from one `docker compose` file on Windows (Docker Desktop with WSL 2) and on Linux, with the same
+commands (`scripts/start.ps1`, `scripts/start.sh`). A GPU is optional and detected by itself. Nothing depends on a cloud
+service: moving to another machine is a copy of the repository, `ollama pull qwen3.5:4b`, and a database restore
+(`pg_restore`, below) or a fresh load of the documents. Tested on two machines: a Windows laptop (Intel i7, no GPU)
+and a Linux laptop (AMD Ryzen 7, RTX 3050).
+
 ## Backup
 
 The database holds everything the system adds (passages, vectors, approvals, audit log). The source documents stay

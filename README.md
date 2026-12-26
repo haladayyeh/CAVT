@@ -150,4 +150,6 @@ AI container, and the loader refuses any path that contains `answer_key`.
 
 ## Team
 
+Team lead: **Hala Dayyeh**.
+
 Hala: AI search and answers, frontend · Rabaa: data and document reading · Akram: backend, database, Docker.

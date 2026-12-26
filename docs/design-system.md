@@ -41,7 +41,7 @@ What each person can **open** is decided by the API (`AccessPolicy`), not by the
 
 | Page | What it does |
 |---|---|
-| **Ask** | Chat. While the answer is prepared it shows the steps (permissions → search → reading → checking evidence) and a seconds counter. The answer appears word by word, then the numbered sources, the alerts and the response time. Suggested questions change with the role. The last five chats are kept. |
+| **Ask** | Chat. While the answer is prepared it shows the steps (permissions → search → reading → checking evidence) and a seconds counter. The answer appears word by word, then the numbered sources, the alerts and the response time. Suggested questions change with the role. The last five chats are kept. A source (the [n] in the answer or its card) opens the document at the cited passage: the quoted sentence and its page on top, and the passage highlighted in the text, scrolled into view. |
 | **Add a file** | Upload Word, PDF or text (up to 10 MB). CAVT suggests the folder, department, owner, classification and tags. Nothing is filed: it goes to a reviewer. "My files" shows the review status. A scanned PDF uploaded here is not read with OCR yet: it is marked as needing OCR and the suggestion relies on its title. |
 | **Approvals** | Files waiting for review, with the suggestion. Approve, reject, or change the folder, with a note. The original file never changes. |
 | **Overview** | Counts (documents you can open, letters to follow up, files waiting for you), by department and status, latest documents, recent activity. |

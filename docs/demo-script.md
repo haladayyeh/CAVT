@@ -26,6 +26,7 @@ permissions → search → reading → checking evidence.
 - The student sees **only** the Ask page.
 - Ask: **«قديش مسموحلي اغيب؟»**
 - See: the exact sentence from the student handbook (85% attendance, more than 15% absence bars the exam), with its source.
+- Click the source **[1]**: the document opens at the cited passage, highlighted, with its page. Say: *"Every answer: one click and you see the evidence yourself."*
 - Ask: **«بدي اعرف قديش راتب مدير المشتريات»**
 - See: "No document you can open supports an answer." Say: *"The same answer whether the document doesn't exist or is forbidden. The student can't even tell it exists."*
 

@@ -1,45 +1,135 @@
 # CAVT AI Documentation Officer
 
-A bilingual (Arabic / English) AI layer over CAVT's existing repositories, DIWAN correspondence and the shared
-departmental folders. It searches, answers with citations, shows document status and versions, suggests where
-to file new documents, and lists correspondence that needs follow-up. It never changes the official sources:
-every simulated write waits for a human reviewer. Built for the CAVT x 42 Applied AI Innovation Challenge.
-All data in this repository is synthetic.
+A bilingual (Arabic / English) AI assistant over CAVT's documents: DIWAN correspondence and the shared departmental
+folders. Staff and students ask in Jordanian dialect, MSA or English and get an answer **only from the documents they
+are allowed to open**, with the source of every fact. It also shows the latest approved version of a procedure, flags
+sources that contradict each other, lists letters still waiting for a reply, and suggests where a new file belongs.
+It never changes an official document: every filing suggestion waits for a human reviewer.
+
+Everything runs on one machine, **with no cloud AI**: the language model runs locally with Ollama.
+Built for the CAVT × 42 Applied AI Innovation Challenge. All data in this repository is synthetic.
+
+## Results at a glance
+
+| Test | Result |
+|---|---|
+| Answer quality, 65 questions on 2 sets (one held out) | **64 / 65**, 0 leaks |
+| Permission check, 8 users × every document | **2,224 / 2,224**, 0 leaks |
+| 8 users at once, 3 minutes, laptop CPU | 219 answers, 0 errors |
+
+Details: [`docs/test-results.md`](docs/test-results.md).
 
 ## Run it
 
+**You need:** Docker Desktop (Windows: WSL 2 engine), [Ollama](https://ollama.com), and Python 3 with `httpx` for the tests.
+About 15 GB free disk (most of it for the models). A GPU is optional.
+
+**1. The local language model**
+
 ```
-cp .env.example .env        # then set JWT_KEY and INTERNAL_KEY (openssl rand -base64 48)
-docker compose up --build   # UI http://localhost:8081 · API http://localhost:8080 (OpenAPI: /openapi/v1.json)
-python data/convert_cavt.py CAVT_Dummy_Dataset data/cavt_dummy
+ollama pull qwen3.5:4b
+```
+
+**2. Settings**: copy the example and set two random keys.
+
+```
+cp .env.example .env
+```
+
+Generate each key with `openssl rand -base64 48` (Linux, macOS) or, in PowerShell:
+
+```
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+Put them in `.env` as `JWT_KEY` and `INTERNAL_KEY`. Never commit `.env` (it is in `.gitignore`).
+
+**3. Start**: one command, on the GPU when the machine has an NVIDIA one, on the CPU otherwise.
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1 -Build      # Windows
+bash scripts/start.sh --build                                          # Linux
+```
+
+The first build downloads the models and takes a while. Later starts: the same command without `-Build` / `--build`.
+
+**4. Load the documents** (one set at a time)
+
+```
 docker compose exec ai python -m ingest.ingest data/cavt_dummy/documents.jsonl
 ```
 
-Sign in as one of the 8 dataset users (password `demo123`): sara (HR employee), ahmad (HR manager),
-laith (Finance employee), hala (Procurement manager), omar (student), dima (admin), rana (Training employee),
-noor (Programs employee). The LLM runs locally with Ollama (`docs/ai-team.md`); without it, answers use
-the extractive levels only. After a schema change, reset the database once with `docker compose down -v`.
+For the hard set: `docker compose down -v`, start again, then load `data/cavt_hard/documents.jsonl`.
 
-## What is where
+**5. Open** http://localhost:8081 on the same machine (the API listens on this machine only).
 
-| Folder | What |
-|---|---|
-| `frontend/` | React + Vite UI: overview, assistant, document explorer, agreements, follow-ups, filing, approvals, audit, administration |
-| `backend/Cavt.Api/` | ASP.NET Core 10 API: auth, access policy, hybrid search, partners, filing, approvals, users, audit |
-| `ai-service/` | Python AI service: agent, local LLM, grounding, ingestion and OCR |
-| `db/init.sql` | PostgreSQL + pgvector schema |
-| `CAVT_Dummy_Dataset/`, `CAVT_Hard_Set/` | Synthetic test data with answer keys (never ingested) |
-| `docs/` | Architecture, API contract, data format, AI team notes |
+## Accounts
+
+Password for every demo account: `demo123`. The prefix of the username says the role.
+
+| Username | Role | Department | Pages |
+|---|---|---|---|
+| `st-omar` | Student | | Ask |
+| `emp-sara` | Employee | HR | Ask, Add a file |
+| `emp-laith` | Employee | Finance | Ask, Add a file |
+| `emp-rana` | Employee | Training | Ask, Add a file |
+| `emp-noor` | Employee | Programs | Ask, Add a file |
+| `mgr-ahmad` | Manager | HR | + Overview, Approvals, Documents, Agreements, Follow-ups |
+| `mgr-hala` | Manager | Procurement | + Overview, Approvals, Documents, Agreements, Follow-ups |
+| `adm-dima` | Admin | | everything, + Users, Audit log |
+
+What each person can open is decided by the API, in SQL, before any document reaches the AI
+(`backend/Cavt.Api/Security/AccessPolicy.cs`): public for everyone, internal for all staff, confidential for the
+owning department, restricted for its manager, drafts for the owning department only, unclassified for the admin only.
+
+## On a GPU
+
+`scripts/start.ps1` / `start.sh` add `docker-compose.gpu.yml` when `nvidia-smi` answers: the search models run on the
+GPU and the reranker is turned on. `CAVT_GPU=0` forces the CPU. On a small card (4 GB) also set `GPU_HALF=1` and
+`LLM_NUM_GPU=0` in `.env`. See [`docs/ai-team.md`](docs/ai-team.md).
 
 ## Tests
 
 ```
-python tests/security/check_access.py --internal-key <INTERNAL_KEY>   # T3: every user x every document, explorer, agreements
-python eval/run_eval.py eval/questions_cavt.jsonl                      # T1, T2: answers, citations, leaks
-python loadtest/run.py                                                 # T6: 3 concurrent users
-cd ai-service && pytest -q                                             # AI unit tests
+docker compose run --rm ai python -m pytest -q tests                  # AI unit tests (after: docker compose build ai)
+powershell -ExecutionPolicy Bypass -File scripts\test_c.ps1            # full test, both sets (Linux: bash scripts/test_c.sh)
+python eval/run_eval.py eval/questions_cavt.jsonl                      # answers, citations, leaks (one set)
+python tests/security/check_access.py --internal-key <INTERNAL_KEY>    # every user x every document
+python loadtest/run.py --users sara,ahmad,laith,hala,omar,dima,rana,noor --duration 180   # several users at once
 ```
 
-Access rules (from the dataset): level 0 public, 1 all staff, 2 owning department, 3 owning department's
-manager, drafts owning department only, unclassified documents admin only. They are enforced in SQL before
-any document reaches the AI, in `backend/Cavt.Api/Security/AccessPolicy.cs`.
+`run_eval.py` exits with code 2 if any answer cites a document the user may not open.
+
+## What is where
+
+| Folder | What | Owner |
+|---|---|---|
+| `frontend/` | Next.js UI (Arabic / English, dark mode), served by nginx | Hala |
+| `ai-service/app/` | AI service: search, answer levels, local LLM, grounding and conflict checks | Hala |
+| `ai-service/ingest/` | Reading documents: Word, PDF, tables, OCR of scans, chunks, embeddings, filing rules | Rabaa |
+| `backend/Cavt.Api/` | ASP.NET Core API: sign-in, permissions, search, approvals, users, audit log | Akram |
+| `db/init.sql` | PostgreSQL + pgvector schema | Akram |
+| `eval/`, `tests/security/`, `loadtest/` | Question sets and results, permission check, load test | all |
+| `CAVT_Dummy_Dataset/`, `CAVT_Hard_Set/` | Synthetic source documents | |
+| `data/` | The two sets converted for loading (`documents.jsonl`) | |
+
+The `_answer_key/` folders are read only by the tests. They are never loaded into the system, never mounted into the
+AI container, and the loader refuses any path that contains `answer_key`.
+
+## Documents
+
+| | |
+|---|---|
+| [`docs/architecture.md`](docs/architecture.md) | How a question flows, the security model, the AI service inside |
+| [`docs/test-results.md`](docs/test-results.md) | Test results, including restricted, contradictory and scanned documents |
+| [`docs/capacity-cost.md`](docs/capacity-cost.md) | Models, hardware, measured speed, limits |
+| [`docs/roadmap.md`](docs/roadmap.md) | The next 6 months |
+| [`docs/demo-script.md`](docs/demo-script.md) | The live demo, step by step |
+| [`docs/ai-team.md`](docs/ai-team.md) | AI design decisions and what we measured before each one |
+| [`docs/reading_ocr_report.md`](docs/reading_ocr_report.md) | How well each kind of file is read |
+| [`docs/design-system.md`](docs/design-system.md) | The UI: pages per role, alerts, look |
+| [`docs/api-contract.md`](docs/api-contract.md), [`docs/data-format.md`](docs/data-format.md) | API and data formats |
+
+## Team
+
+Hala: AI search and answers, frontend · Rabaa: data and document reading · Akram: backend, database, Docker.

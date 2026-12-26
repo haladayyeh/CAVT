@@ -30,3 +30,14 @@ tests/security/results_*.csv
 eval/results.csv
 backend/Cavt.Api/uploads/
 ai-service/.ocr_cache/
+
+# Local experiment logs and probes (the full test keeps eval/results_c_dummy.csv and eval/results_c_hard.csv)
+eval/*_log.txt
+eval/*_probe*.csv
+eval/calibration.csv
+eval/chunks_*.csv
+eval/d87_chunks.txt
+eval/_ocrcheck/
+eval/results_*.csv
+!eval/results_c_dummy.csv
+!eval/results_c_hard.csv

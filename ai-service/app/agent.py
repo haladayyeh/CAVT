@@ -8,10 +8,6 @@ Flow (see docs/ai-team.md):
        1 = exact sentence from the source (no LLM)
        2 = written answer by the LOCAL LLM (Ollama), then grounding.check()
   4. flags + citations of the sources actually used
-
-TODO (AI team):
-  - filing suggestion from the documentation guide -> propose_action("file_document", ...)
-  - version reasoning with tools.versions() ("latest approved")
 """
 import asyncio
 import logging

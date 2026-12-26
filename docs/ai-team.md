@@ -95,7 +95,9 @@ Also measured and not adopted (`tools/calibrate.py`, columns rank_by_sim / rank_
 by meaning. It moves some expected documents up (Q12 4 -> 1) and others down (Q02 3 -> 6, Q21 1 -> 5), and costs one
 embedding per result on CPU.
 
-Results on `eval/questions_cavt.jsonl` (real users): 29/31, 0 leaks; check_access 1064/1064.
+Latest full results (26 Dec 2026, with the Q34 fix): **dummy 31/31, hard 33/34, 0 leaks** (64/65), check_access 1064/1064 and 1160/1160. Details and the miss: `docs/test-results.md`.
+
+Earlier: `eval/questions_cavt.jsonl` (real users): 29/31, 0 leaks.
 
 Held-out set (`CAVT_Hard_Set`: 145 other documents, long manuals, 3 new questions; final code, 2026-12-20): **27/34, 0 leaks**, the 3 new questions all pass; check_access 1160/1160. Misses: the answer document is crowded out by long manuals (Q07, Q09, Q12, Q15), a correct answer from another document than the key expects (Q06), and the conflict flag missing on Q02/Q03 (answers right).
 
@@ -117,7 +119,7 @@ median answer 30 s, and the load test (3 and 8 users) ended with every request o
 Then a light use (only the search's first 8, 256-token passages, skipped while the machine is busy): still 26/27 in the first 3, but +12 s per question (median) and eval 29/31, the same as without it. Off by default (`RERANKER=none`); worth turning on with a GPU. The per-document cap was rejected: it can push out the
 answer when it is the third passage of the same manual.
 
-### On a machine with a GPU (optional, not tested yet)
+### On a machine with a GPU (optional; results in `docs/test-results.md` once run)
 
 Default: everything on the CPU (the measurements above). The same start command works on both kinds of machine and
 picks the GPU only where there is an NVIDIA one (`nvidia-smi` answers), so a CPU machine is never affected:

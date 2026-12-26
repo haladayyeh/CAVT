@@ -1,99 +1,97 @@
-# Design system: CAVT AI Documentation Officer
+# Frontend and design system
 
-The design system lives in `frontend/src/index.css` (tokens and surfaces), `frontend/src/ui.tsx` (shared components),
-`frontend/src/overlay.tsx` (drawer, dialog, toasts) and `frontend/src/motion.ts` (GSAP motion).
+The UI is a **Next.js** app (`frontend/`), exported as static files and served by nginx in the `ui` container (port 8081).
+It talks only to the CAVT API; it never calls the AI service directly. Permissions are checked by the API on every request:
+the UI only decides which pages to show.
 
-## Identity
-
-The colours come from the CAVT x 42 kickoff deck. The CAVT logo is also taken from the deck, in crimson and light
-versions, and is in `frontend/public/brand/`.
-
-| Token | Value | Use |
-|---|---|---|
-| `brand-600` | `#AB131C` | CAVT crimson: primary actions, the active state, the brand surface |
-| `brand-700` / `brand-800` | `#7E0E15` / `#5C1015` | Maroon: the sidebar gradient, hover states, deep text on tints |
-| `brand-100` / `brand-200` | `#F9EBEB` / `#F4D9DA` | Rose tints: icon wells, selection, soft highlights |
-| `paper` | `#FBFAF7` | Warm page background, from the deck |
-| `muted` | `#7A3438` | Eyebrows and secondary brand text |
-| stone (Tailwind) | warm greys | Neutral text and dividers that sit well with the crimson |
-
-Status colours stay semantic and are always shown with an icon and a label, never colour alone:
-- approved: emerald
-- draft: amber
-- superseded: stone, struck through
-- unconfirmed: orange
-
-The four classification levels each have an icon:
-- globe: public
-- building: internal
-- lock: confidential
-- shield: restricted
-
-The dot grid behind the pages comes from the deck's illustration.
-
-## Type
-
-The typeface is IBM Plex Sans Arabic, which covers both Arabic and Latin, so mixed text keeps one voice. It is
-self-hosted through `@fontsource`, so no request leaves the machine.
-
-| Element | Style |
+| Part | Where |
 |---|---|
-| Page title | 1.7rem, semibold |
-| Section title | 0.95rem, semibold |
-| Body | 0.875rem |
-| Eyebrow | 0.7rem, caps (in Arabic: normal case, 0.75rem) |
+| Welcome page and sign-in | `app/page.tsx`, `components/cavt/` |
+| Workspace (after sign-in) | `app/workspace/page.tsx`, `components/workspace/` |
+| API calls and types | `lib/cavt-api.ts` |
+| Session (in `sessionStorage`, gone when the tab closes) | `lib/session.ts` |
+| Saved chats | `lib/chats.ts` |
+| Sample mode when the API is not running | `lib/demo.ts` |
+| Texts, Arabic and English | `components/cavt/i18n.ts`, `components/workspace/i18n.ts` |
+| Colours, fonts, dark mode | `app/globals.css` |
 
-Numbers use Latin digits in both languages, as the source documents do.
+Stack: Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn / Base UI components, lucide icons.
 
-## Surfaces (glass levels)
+## Who sees what
 
-| Class | Level | Where |
+Each role signs in with its own kind of username (password for the demo accounts: `demo123`).
+
+| Role | Username | Pages |
 |---|---|---|
-| `.ambient` | Background | Paper with two soft crimson glows and the dot grid |
-| `.glass` | Panels | Page cards and tables: white at 66%, 14 px blur, a hairline highlight |
-| `.glass-strong` | Floating | Drawer, dialog, composer, toasts, search bar: white at 78%, 24 px blur, a deeper shadow |
-| `.glass-tint` | Accent | The AI recommendation card |
-| `.surface-brand` | Solid | The one most important thing on a screen: the sidebar, the dashboard total, p95 latency |
+| Student | `st-…` (e.g. `st-omar`) | Ask |
+| Employee | `emp-…` (e.g. `emp-sara`, `emp-rana`, `emp-noor`) | Ask, Add a file |
+| Manager | `mgr-…` (e.g. `mgr-hala`, `mgr-ahmad`) | Overview, Ask, Add a file, Approvals, Documents, Agreements, Follow-ups |
+| Admin | `adm-…` (e.g. `adm-dima`) | all of the above + Users, Audit log |
 
-Fallbacks:
-- Without `backdrop-filter`, surfaces become nearly opaque white.
-- With `prefers-contrast: more`, they become white with stronger borders.
+What each person can **open** is decided by the API (`AccessPolicy`), not by the page list:
 
-Shape:
-- Radii: cards 1.25 rem, controls 0.75 rem, chips fully round.
-- Buttons: `.btn-primary`, `.btn-ghost`, `.btn-quiet`, `.btn-success`, `.btn-danger`.
-- Inputs use `.field` and `.label`.
+- Admin: every document.
+- Public: everyone, students included.
+- Internal: all employees and managers.
+- Confidential: staff of the owning department.
+- Restricted: the manager of the owning department.
+- Drafts: the owning department only.
 
-## Motion (GSAP)
+## The pages
 
-All motion goes through `withMotion()`, which uses `gsap.matchMedia` with `prefers-reduced-motion: no-preference`. With
-reduced motion, nothing moves and content is shown at once. Each hook runs in `useGSAP`, which is scoped to the
-component and reverted when it unmounts.
-
-| Hook or helper | What it does |
+| Page | What it does |
 |---|---|
-| `useReveal` | Staggered rise and fade of `[data-reveal]` (pages, lists, filter results) |
-| `useGrowBars` | Department bars grow, status ring arcs draw, numbers count up |
-| `useNavIndicator` | The active pill in the sidebar slides to the selected page (RTL and LTR) |
-| `useArrive` | A new chat message or toast arrives; its citations follow |
-| `useTypingDots` | The "searching" dots breathe while the assistant works |
-| `useOverlayEnter`, `playExit` | Drawer slides from the inline end; dialog scales in; both play an exit before unmounting |
+| **Ask** | Chat. While the answer is prepared it shows the steps (permissions → search → reading → checking evidence) and a seconds counter. The answer appears word by word, then the numbered sources, the alerts and the response time. Suggested questions change with the role. The last five chats are kept. |
+| **Add a file** | Upload Word, PDF or text (up to 10 MB). CAVT suggests the folder, department, owner, classification and tags. Nothing is filed: it goes to a reviewer. "My files" shows the review status. |
+| **Approvals** | Files waiting for review, with the suggestion. Approve, reject, or change the folder, with a note. The original file never changes. |
+| **Overview** | Counts (documents you can open, letters to follow up, files waiting for you), by department and status, latest documents, recent activity. |
+| **Documents** | Every document you may open, and nothing else. Search by title, reference or sender; versions; the text. |
+| **Agreements** | Letters and minutes with each partner, oldest first, with "Ask what was agreed". |
+| **Follow-ups** | Incoming letters with no recorded reply, with due dates and "overdue". |
+| **Users** (admin) | Add or edit users, their role and department; whether the AI service is running. |
+| **Audit log** (admin) | Every sign-in, question and decision; median and 95% answer times; active users. |
 
-Timings: fast 0.18 s, base 0.32 s, slow 0.6 s. Easing is `power3.out` or `expo.out`. Hover lift is plain CSS, which is
-cheaper than GSAP for hover.
+## Answer alerts
 
-## Arabic and English
+Each alert is shown as text, never as a colour alone.
 
-- Layout uses logical properties only (`ps-`, `pe-`, `ms-`, `me-`, `start-`, `end-`, `border-s`).
-- Directional icons flip with `rtl:`.
-- Mixed-direction values (titles, names, partners) are wrapped in `<bdi>`, so an English title in the Arabic UI
-  (or the reverse) keeps the alignment of the page.
-- References and paths are always LTR monospace.
+| Flag from the API | Shown as |
+|---|---|
+| `no_evidence` | No supporting document |
+| `conflict` | Sources contradict each other: both are shown |
+| `low_ocr_confidence` | Some text comes from a low-quality scan |
+| `superseded_source` | Includes draft or old versions |
+| `uncertain_status` | Status is uncertain |
+| `unverified_numbers` | Check the numbers in the source |
+| `citation_removed_by_access_policy` | Some sources were hidden by access policy |
 
-## Accessibility
+A source that is not approved gets a status chip next to it (draft, superseded, unconfirmed).
 
-- Every interactive element is a button or a link, with a visible `:focus-visible` ring in crimson.
-- Dialogs use `role="dialog"` or `role="alertdialog"`. They close with Escape and return focus.
-- Toasts are announced through `aria-live`.
-- Tabs and filters have roles.
-- The explorer table rows open with Enter or Space.
+## Look
+
+Colours come from the CAVT × 42 kickoff deck.
+
+| Token | Light | Use |
+|---|---|---|
+| `--primary` | `#AA131C` | CAVT crimson: main buttons, active tab, focus ring |
+| `--primary-hover` / `--burgundy` | `#7A0E15` | hover, deep text on tints |
+| `--background` | `#F7F4F0` | warm page background |
+| `--card` | `#FDFCFA` | cards and panels |
+| `--accent` / `--blush` | `#F9E7E8` | soft highlights |
+| `--muted-foreground` | `#696366` | secondary text |
+
+Status chips: approved green, draft and unconfirmed amber, superseded plain; review states: waiting amber, rejected red, approved green.
+Classification levels: Public, Internal, Confidential, Restricted (عام، داخلي، سري، مقيّد).
+
+- **Fonts:** Plus Jakarta Sans for Latin and IBM Plex Sans Arabic for Arabic, through `next/font`. They are downloaded at build time and served by our own nginx, so the browser makes no request outside the machine.
+- **Languages:** Arabic (right to left) and English, switched at the top; every text is in both.
+- **Dark mode:** a toggle; the choice is saved and applied before the first paint, so there is no white flash.
+- **Sample mode:** if the API is not reachable, the pages show sample data and fixed example answers, with a clear "Sample data" banner. No AI model runs in this mode.
+
+## Build and run
+
+```
+docker compose up -d --build ui      # http://localhost:8081
+# or, for development:
+cd frontend && pnpm install && pnpm dev
+```
